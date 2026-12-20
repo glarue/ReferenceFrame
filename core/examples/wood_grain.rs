@@ -47,6 +47,7 @@ fn design(art_w: f64, art_h: f64, mat: f64, fw: f64) -> FrameDesign {
         matboard_thickness: 0.055, artwork_thickness: 0.008, backing_thickness: 0.125, glazing_thickness: 0.093,
         frame_material_depth: 0.75, assembly_margin: 0.0625, symmetrical_mat: true, no_artwork_margin: false,
         frame_style: FrameStyle::Rabbet, float_reveal: 0.0,
+        mat_bottom_weight: 0.0,
     }
 }
 

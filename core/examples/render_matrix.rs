@@ -33,6 +33,7 @@ fn base_design() -> FrameDesign {
         no_artwork_margin: false,
         frame_style: FrameStyle::Rabbet,
         float_reveal: 0.0,
+        mat_bottom_weight: 0.0,
     }
 }
 
