@@ -296,6 +296,11 @@ impl WasmFrameDesign {
         self.inner.get_total_wood_length(saw_margin, error_margin)
     }
 
+    #[wasm_bindgen(js_name = "fitExistingFrame")]
+    pub fn fit_existing_frame(&self, height: f64, width: f64, outside: bool, config_json: Option<String>, use_mm: bool) -> String {
+        referenceframe_core::workshop::fit_json(&self.inner, height, width, outside, config_json.as_deref(), use_mm)
+    }
+
     /// One set of measured results for the form, exports and checklist.
     #[wasm_bindgen(js_name = "getWorkshopSummary")]
     pub fn get_workshop_summary(&self, saw_margin: f64, error_margin: f64, config_json: Option<String>, use_mm: bool) -> String {
