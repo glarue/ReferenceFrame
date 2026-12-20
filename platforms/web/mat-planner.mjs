@@ -188,7 +188,7 @@ export class StockSizes {
     }
 }
 
-export function attachMatPlanner({ document, isMetric, formatDisplay, measuredInches, solve }) {
+export function attachMatPlanner({ document, isMetric, formatDisplay, measuredInches, solve, sizes, getPresets }) {
     const field = id => document.getElementById(id);
     const page = field('mat-planner');
     const bench = field('bench-main');
@@ -199,6 +199,17 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
     const status = field('stock-status');
     const edgeButtons = field('guide-edges');
     const inputs = ['stock-height', 'stock-width', 'stock-limit'].map(field);
+    const picker = field('stock-picker');
+    const manager = field('stock-manager');
+    const last = field('stock-last');
+    // Keep exact values when only another field or the display unit changes.
+    const raw = [null, null, null];
+    const displayed = ['', '', ''];
+    let pending = false;
+    let hasPlan = false;
+    let menu = [];
+    let presets;
+    let offcutButtons = [];
     let design;
     let selected = 0;
     let edge = 0;
@@ -209,6 +220,171 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         const el = document.createElement(tag);
         el.textContent = text;
         return el;
+    }
+
+    function stockLabel([height, width]) {
+        const h = stockNumber(height, metric);
+        const w = stockNumber(width, metric);
+        return metric ? `${h} × ${w} mm` : `${h}″ × ${w}″`;
+    }
+
+    function writeInput(i, value, text = stockNumber(value, metric)) {
+        raw[i] = value;
+        displayed[i] = inputs[i].value = text;
+    }
+
+    function readInputs() {
+        inputs.forEach((input, i) => {
+            if (input.value === displayed[i]) return;
+            if (i < 2) pending = true;
+            displayed[i] = input.value;
+            raw[i] = input.value.trim() ? measuredInches(input.value, metric) : null;
+        });
+    }
+
+    function option(value, label) {
+        const item = node('option', label);
+        item.value = value;
+        return item;
+    }
+
+    function refreshSizes() {
+        const size = raw.slice(0, 2);
+        picker.replaceChildren(option('', 'Sizes…'));
+        if (validSize(size) && !sizes.isSaved(size)) picker.append(option('save', 'Save ' + stockLabel(size)));
+        if (displayed[0] || displayed[1]) picker.append(option('new', 'New sheet'));
+        menu = [];
+        for (const [name, list] of sizes.groups(metric, presets)) {
+            const group = node('optgroup');
+            group.label = name;
+            for (const entry of list) group.append(option(String(menu.push(entry) - 1), stockLabel(entry)));
+            picker.append(group);
+        }
+        if (sizes.saved.length || sizes.recent.length) picker.append(option('manage', 'Manage sizes…'));
+        picker.value = '';
+        last.hidden = !sizes.recent.length || !!displayed[0] || !!displayed[1];
+        if (!last.hidden) last.textContent = 'Use last sheet · ' + stockLabel(sizes.recent[0]);
+        field('stock-storage').textContent = sizes.temporary
+            ? 'Browser storage unavailable. Size changes will last only in this tab.' : '';
+        for (const update of offcutButtons) update();
+    }
+
+    // Do not add intermediate keystrokes or unusable sheets to Recent.
+    function remember() {
+        if (!pending || !hasPlan) return;
+        pending = false;
+        sizes.remember(raw.slice(0, 2));
+        refreshSizes();
+    }
+
+    function showManager(visible) {
+        manager.hidden = !visible;
+        field('planner-main').hidden = visible;
+        field('planner-title').textContent = visible ? 'Stock sizes' : 'Mat cutting plan';
+        back.setAttribute('aria-label', visible ? 'Back to mat cutting plan' : 'Back to Workbench');
+        if (visible) {
+            manager.replaceChildren();
+            for (const [name, list] of [['Recent', sizes.recent], ['Saved', sizes.saved]]) {
+                if (!list.length) continue;
+                const section = node('section');
+                section.append(node('h4', name));
+                for (const size of list) {
+                    const row = node('div');
+                    const use = node('button', stockLabel(size));
+                    use.type = 'button';
+                    use.setAttribute('aria-pressed', String(same(size, raw)));
+                    use.addEventListener('click', () => useSheet(size));
+                    const remove = node('button', 'Remove');
+                    remove.type = 'button';
+                    remove.setAttribute('aria-label', `Remove ${stockLabel(size)} from ${name}`);
+                    remove.addEventListener('click', () => {
+                        if (same(size, raw)) pending = false;
+                        sizes.remove(size);
+                        refreshSizes();
+                        showManager(!!(sizes.recent.length || sizes.saved.length));
+                    });
+                    row.append(use, remove);
+                    section.append(row);
+                }
+                manager.append(section);
+            }
+            field('planner-content').scrollTop = 0;
+            back.focus();
+        } else {
+            picker.focus();
+        }
+    }
+
+    function useSheet(size) {
+        remember();
+        writeInput(0, size[0]);
+        writeInput(1, size[1]);
+        pending = true;
+        layouts();
+        remember();
+        if (!manager.hidden) showManager(false);
+        picker.focus();
+    }
+
+    picker.addEventListener('change', () => {
+        const key = picker.value;
+        picker.value = '';
+        if (key === 'save') {
+            sizes.save(raw.slice(0, 2));
+            pending = false;
+            refreshSizes();
+        } else if (key === 'new') {
+            remember();
+            writeInput(0, null);
+            writeInput(1, null);
+            pending = false;
+            selected = 0;
+            layouts();
+            inputs[0].focus();
+        } else if (key === 'manage') {
+            showManager(true);
+        } else if (menu[key]) {
+            useSheet(menu[key]);
+        }
+    });
+    last.addEventListener('click', () => useSheet(sizes.recent[0]));
+    field('stock-swap').addEventListener('click', () => {
+        const [height, width] = raw;
+        const [h, w] = displayed;
+        writeInput(0, width, w);
+        writeInput(1, height, h);
+        pending = true;
+        layouts();
+        remember();
+    });
+
+    function offcutRow(vertical, { height, width }) {
+        const size = [height, width];
+        const row = node('span');
+        row.className = 'stock-offcut';
+        row.append(node('span', (vertical ? 'Right' : 'Bottom') + ' offcut · ' + stockLabel(size)));
+        const save = node('button');
+        save.type = 'button';
+        const bookmark = svgElement(document, 'svg', { viewBox: '0 0 24 24', 'aria-hidden': true });
+        bookmark.append(svgElement(document, 'path', { d: 'M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z' }));
+        const label = node('span');
+        save.append(bookmark, label);
+        const update = () => {
+            const saved = sizes.isSaved(size);
+            save.setAttribute('aria-pressed', String(saved));
+            save.setAttribute('aria-label', (saved ? 'Remove saved offcut ' : 'Save offcut ') + stockLabel(size));
+            label.textContent = saved ? 'Saved' : 'Save size';
+        };
+        offcutButtons.push(update);
+        update();
+        save.addEventListener('click', () => {
+            if (sizes.isSaved(size)) sizes.remove(size);
+            else sizes.save(size);
+            remember();
+            refreshSizes();
+        });
+        row.append(save);
+        return row;
     }
 
     function showGuide(i) {
@@ -226,6 +402,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
 
     function selectPlan(stock, plans, i) {
         selected = i;
+        offcutButtons = [];
         const plan = plans[i];
         Array.from(options.children).forEach((button, j) => {
             button.setAttribute('aria-pressed', String(i === j));
@@ -241,7 +418,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             const step = node('p');
             step.append(node('b', `${j + 1} · Keep ${fmt(keep)} from the ${vertical ? 'left' : 'top'}`),
                 `${vertical ? 'Vertical' : 'Horizontal'} pass of ${fmt(pass)} on the ${j ? 'kept strip' : 'sheet'}`,
-                node('small', `Save ${pair(offcut.height, offcut.width)} from the ${vertical ? 'right' : 'bottom'}`));
+                offcutRow(vertical, offcut));
             steps.append(step);
         });
         steps.append(node('small', plan.rotated ? 'Rotate the blank 90° before marking the window.' :
@@ -253,12 +430,15 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         options.replaceChildren();
         details.replaceChildren();
         field('stock-results').hidden = true;
-        const [h, w, limit] = inputs.map(input => input.value.trim());
-        if (!h || !w) {
-            status.textContent = 'Enter stock height and width to compare layouts.';
+        hasPlan = false;
+        offcutButtons = [];
+        readInputs();
+        refreshSizes();
+        const [stockHeight, stockWidth, maxPass] = raw;
+        if (stockHeight == null || stockWidth == null) {
+            status.textContent = stockHeight == null && stockWidth == null ? '' : 'Enter both stock height and width.';
             return;
         }
-        const [stockHeight, stockWidth, maxPass] = [h, w, limit].map(value => value ? measuredInches(value, metric) : null);
         if (![stockHeight, stockWidth, maxPass ?? 1].every(n => Number.isFinite(n) && n > 0)) {
             status.textContent = metric ? 'Enter positive dimensions in millimetres.' :
                 'Enter positive dimensions in inches, such as 16 1/2.';
@@ -279,6 +459,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             status.textContent = error || 'No layout fits this stock and cutter.';
             return;
         }
+        hasPlan = true;
         status.textContent = warning || '';
         field('stock-results').hidden = false;
         plans.forEach((plan, i) => {
@@ -290,13 +471,21 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
                 node('b', describe(plan)),
                 node('small', largest ? 'Save ' + pair(largest.height, largest.width) : 'No offcuts'));
             if (plan.extra != null) button.append(node('small', plan.extra + (plan.extra === 1 ? ' more mat' : ' more mats')));
-            button.addEventListener('click', () => selectPlan(request, plans, i));
+            button.addEventListener('click', () => {
+                selectPlan(request, plans, i);
+                remember();
+            });
             options.append(button);
         });
         selectPlan(request, plans, plans[preferred] ? preferred : 0);
     }
 
     function returnToBench() {
+        if (!manager.hidden) {
+            showManager(false);
+            return;
+        }
+        remember();
         page.hidden = true;
         bench.hidden = false;
         open.focus();
@@ -304,6 +493,8 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
 
     open.addEventListener('click', () => {
         if (!design?.matCuts) return;
+        presets ??= getPresets() ?? {};
+        manager.hidden = true;
         bench.hidden = true;
         page.hidden = false;
         field('planner-content').scrollTop = 0;
@@ -331,17 +522,32 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             returnToBench();
         }
     });
-    field('stock-fields').addEventListener('input', () => layouts());
+    const fields = field('stock-fields');
+    fields.addEventListener('input', () => layouts());
+    fields.addEventListener('focusout', event => {
+        if (!inputs.includes(event.relatedTarget) && event.relatedTarget !== field('stock-swap')) remember();
+    });
+    fields.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && inputs.includes(event.target)) remember();
+    });
+    document.defaultView?.addEventListener('pagehide', remember);
 
     return (summary, changed) => {
         design = summary;
         open.hidden = !summary?.hasMat || !summary.matCuts;
-        if (changed || metric !== isMetric()) {
-            metric = isMetric();
-            inputs.forEach(input => input.value = '');
+        if (metric === undefined) {
             field('stock-rotate').checked = true;
             field('stock-goal').value = 'area';
+        }
+        if (changed) {
+            writeInput(0, null);
+            writeInput(1, null);
+            pending = hasPlan = false;
             selected = edge = 0;
+        }
+        if (metric !== isMetric()) {
+            metric = isMetric();
+            raw.forEach((value, i) => writeInput(i, Number.isFinite(value) && value > 0 ? value : null));
         }
     };
 }

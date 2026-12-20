@@ -2130,7 +2130,58 @@ select:focus,
     gap: 9px;
 }
 
-#stock-fields { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(200px, 1.5fr); }
+#stock-fields { grid-template-columns: minmax(0, 1fr) 44px repeat(2, minmax(0, 1fr)) minmax(200px, 1.5fr); }
+.stock-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.stock-heading h4 { margin: 0; }
+#stock-picker { width: 110px; min-height: 44px; padding-inline: 10px; font-size: 16px; }
+#stock-swap, #stock-last, #stock-manager button, .stock-offcut button {
+    color: var(--bench-ink);
+    background: transparent;
+    min-height: 44px;
+    padding: 6px 8px;
+    width: auto;
+}
+#stock-swap { align-self: end; }
+#stock-swap svg, .stock-offcut svg {
+    width: 22px;
+    height: 22px;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#stock-last { grid-column: 1 / -1; justify-self: start; background: var(--planner-active); }
+#stock-manager { max-width: 620px; }
+#stock-manager section { margin-top: 6px; margin-bottom: 18px; }
+#stock-manager section > div {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--rf-border);
+}
+#stock-manager button:first-child { text-align: left; flex: 1; font-size: 16px; }
+#stock-manager button[aria-pressed="true"]::before { content: "✓ "; }
+.stock-offcut {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    align-items: center;
+    color: var(--bench-muted);
+    font-size: 14px;
+}
+.stock-offcut button { display: inline-flex; align-items: center; gap: 5px; }
+.stock-offcut button[aria-pressed="true"] svg { fill: currentColor; }
+.stock-offcut button svg { width: 18px; height: 18px; }
+
 #stock-fields label { color: var(--bench-muted); font-size: 14px; margin: 0; }
 #stock-fields input[type="text"], #stock-fields select {
     display: block;
@@ -2212,8 +2263,8 @@ select:focus,
 
 @media (max-width: 700px) {
     .planner-body { padding-inline: 13px; }
-    #stock-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #stock-fields label:nth-child(4) { grid-column: 1/-1; }
+    #stock-fields { grid-template-columns: minmax(0, 1fr) 44px repeat(2, minmax(0, 1fr)); gap: 6px; }
+    #stock-fields .stock-priority { grid-column: 1/-1; }
     .planner-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .planner-detail { grid-template-columns: 1fr; padding: 12px; gap: 10px; }
     .planner-detail svg { height: 168px; }
