@@ -215,11 +215,10 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
     return updateBenchJob;
 }
 
-export function attachFit({ document, formatDisplay, openDialog, closeDialog, isMetric,
-    DimensionInput, mmToInches, getDesign, getConfig, applyFit }) {
-    // A fit is a preview until explicitly applied. Both measurements use the
-    // current unit and preserve the exact solver results in setMatWidths.
-    function measuredInches(text, metric) {
+// Share the app's fractional inch parser and strict metric input between
+// workshop tools. Never round measured stock or frame sizes for a solver.
+export function measurementParser(DimensionInput, mmToInches) {
+    return function measuredInches(text, metric) {
         const raw = text.trim();
         if (metric) return /^([0-9]+(\.[0-9]*)?|\.[0-9]+)$/.test(raw) ? mmToInches(Number(raw)) : NaN;
         const input = new DimensionInput(raw);
@@ -228,7 +227,14 @@ export function attachFit({ document, formatDisplay, openDialog, closeDialog, is
         } finally {
             input.free();
         }
-    }
+    };
+}
+
+export function attachFit({ document, formatDisplay, openDialog, closeDialog, isMetric,
+    DimensionInput, mmToInches, getDesign, getConfig, applyFit }) {
+    // A fit is a preview until explicitly applied. Both measurements use the
+    // current unit and preserve the exact solver results in setMatWidths.
+    const measuredInches = measurementParser(DimensionInput, mmToInches);
 
     function previewFit() {
         const output = document.getElementById('fit-preview');
