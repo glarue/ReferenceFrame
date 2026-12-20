@@ -1,0 +1,6 @@
+[
+  {"name":"default","design":{},"fitted":[12.375,16.375],"long":17.25,"hasMat":true,"error":false},
+  {"name":"sight size","design":{"frame_style":"sight_size"},"fitted":[8.625,12.625],"long":13.5,"hasMat":false,"error":false},
+  {"name":"no clearance","design":{"assembly_margin":0,"mat_width_sides":1.5},"fitted":[12.5,15.5],"long":16.25,"hasMat":true,"error":false},
+  {"name":"zero overlap","design":{"assembly_margin":0.25,"rabbet_width":0.25},"fitted":[11.75,15.75],"long":17.25,"hasMat":true,"error":true}
+]

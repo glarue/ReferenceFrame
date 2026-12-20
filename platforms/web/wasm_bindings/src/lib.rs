@@ -296,6 +296,12 @@ impl WasmFrameDesign {
         self.inner.get_total_wood_length(saw_margin, error_margin)
     }
 
+    /// One set of measured results for the form, exports and checklist.
+    #[wasm_bindgen(js_name = "getWorkshopSummary")]
+    pub fn get_workshop_summary(&self, saw_margin: f64, error_margin: f64, config_json: Option<String>, use_mm: bool) -> String {
+        self.inner.workshop_json(saw_margin, error_margin, config_json.as_deref(), use_mm)
+    }
+
     /// Get cut list as JSON string
     #[wasm_bindgen(js_name = "getCutListJson")]
     pub fn get_cut_list_json(&self) -> String {
