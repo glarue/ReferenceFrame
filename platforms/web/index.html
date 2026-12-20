@@ -42,7 +42,11 @@
                 <span class="logo"></span>
                 ReferenceFrame
             </h1>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="header-actions">
+                <button type="button" id="open-bench" aria-haspopup="dialog" aria-controls="bench-main" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 2 2 4-5m4 3h10M2 17l2 2 4-5m4 3h10"/></svg>
+                    Workbench
+                </button>
                 <div class="unit-toggle">
                     <button id="btn-inches" class="active" onclick="setUnit('inches')">in</button>
                     <button id="btn-mm" onclick="setUnit('mm')">mm</button>
@@ -400,7 +404,6 @@
                         <div class="results-actions">
                             <input type="text" id="pdf-title" class="pdf-title-input" placeholder="PDF title (optional)">
                             <button class="reset-btn" onclick="loadDefaults()">Reset</button>
-                            <button class="reset-btn" id="open-bench" disabled>Workbench</button>
                             <button class="reset-btn" onclick="copySummary()" id="copy-summary" title="Copy a plain-text cut list to the clipboard">📋 Copy</button>
                             <button class="reset-btn" onclick="printDesign()" id="print-btn" title="Print or save as PDF via the browser (works offline)">Print</button>
                             <button class="reset-btn" onclick="exportPdf()" id="export-pdf-btn">Export PDF</button>

@@ -1524,6 +1524,29 @@ button:active {
     margin-bottom: 12px;
 }
 
+/* A persistent Workbench entry, separate from export and reset actions. */
+.header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
+}
+.header-actions button { width: auto; }
+.header-actions .share-btn { margin-left: 0; }
+#open-bench {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+}
+#open-bench:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) {
+    .header-actions { width: 100%; justify-content: space-between; }
+    #open-bench { width: 100%; }
+}
+
 /* Unit toggle - Segmented control */
 .unit-toggle {
     display: flex;
