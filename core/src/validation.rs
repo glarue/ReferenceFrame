@@ -517,6 +517,24 @@ pub fn validate_design(design: &FrameDesign, config: &ValidationConfig, use_mm: 
     check_range("backing_thickness", "Backing thickness", design.backing_thickness, config.min_backing, config.max_backing);
     check_range("assembly_margin", "Assembly margin", design.assembly_margin, config.min_margin, config.max_margin);
 
+    // A panel must extend beyond the visible opening, even when the
+    // artwork itself is intentionally sight-sized. The XY clearance
+    // is capped at the rabbet width, where the overlap reaches zero.
+    if design.frame_style != FrameStyle::Float {
+        let (fit_h, fit_w) = design.get_fitted_component_dimensions();
+        if design.xy_assembly_margin() >= design.rabbet_width
+            || fit_h <= opening_height || fit_w <= opening_width
+        {
+            result.add(ValidationIssue::error(
+                "assembly_margin",
+                "Glazing and backing need to extend past the frame opening",
+            ).with_details(format!(
+                "Reduce assembly margin below the rabbet width ({}) or widen the rabbet.",
+                fmt_dec(design.rabbet_width),
+            )));
+        }
+    }
+
     // Mat overlap bounds (when mat is present)
     if design.has_mat() {
         if design.mat_overlap < config.min_mat_overlap {
@@ -686,6 +704,25 @@ mod tests {
         design.backing_thickness = 0.125;
         design.assembly_margin = 0.03125;
         design
+    }
+
+    #[test]
+    fn fitted_panel_needs_positive_overlap_even_at_sight_size() {
+        for style in [FrameStyle::Rabbet, FrameStyle::SightSize, FrameStyle::Float] {
+            for margin in [0.124, 0.125, 0.1875] {
+                let mut d = test_design();
+                d.frame_style = style;
+                d.rabbet_width = 0.125;
+                d.assembly_margin = margin;
+                let r = validate_design(&d, &ValidationConfig::default(), true);
+                let issue = r.errors().into_iter().find(|i| i.field == "assembly_margin");
+                assert_eq!(issue.is_some(), style != FrameStyle::Float && margin >= 0.125,
+                    "{style:?} margin {margin}: {:?}", r.issues);
+                if let Some(issue) = issue {
+                    assert!(issue.details.as_ref().unwrap().contains("mm"));
+                }
+            }
+        }
     }
 
     #[test]

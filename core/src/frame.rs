@@ -207,8 +207,8 @@ impl FrameDesign {
     ///
     /// This is the same `assembly_margin` value that provides depth clearance
     /// for the material stack — broadened to mean "assembly slack around the
-    /// package in every direction". Capped at `rabbet_width` so a component is
-    /// never cut so small it slips out from under the lip.
+    /// package in every direction". Capped at `rabbet_width`. Validation rejects
+    /// the zero-overlap case at that limit.
     pub fn xy_assembly_margin(&self) -> f64 {
         self.assembly_margin.min(self.rabbet_width).max(0.0)
     }
