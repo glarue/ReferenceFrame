@@ -1415,7 +1415,12 @@ button:active {
     overflow: visible !important;
 }
 
-.reset-btn:hover {
+.reset-btn:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.reset-btn:hover:not(:disabled) {
     background: var(--rf-surface-hover);
     border-color: var(--rf-primary);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);

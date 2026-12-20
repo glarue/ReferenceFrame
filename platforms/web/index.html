@@ -60,7 +60,15 @@
             <div class="inputs-column">
                 <!-- Artwork Dimensions -->
                 <div class="section">
-                    <h2>Artwork</h2>
+                    <h2>
+                        <span>Artwork</span>
+                        <div class="edit-actions">
+                            <button class="reset-btn" type="button" id="edit-undo" disabled
+                                title="Undo design edit" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
+                            <button class="reset-btn" type="button" id="edit-redo" disabled
+                                title="Redo design edit" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">Redo</button>
+                        </div>
+                    </h2>
 
                     <!-- Size selectors in a compact row -->
                     <div class="size-selectors-row">
@@ -1050,14 +1058,14 @@
             const dim = dimensions[id];
             if (!dim) return;
 
-            // Sync the value first
-            syncDimension(id);
+            // Do not round a full-precision value on a focus/blur with no edit.
+            if (el.value !== displayedText[id]) syncDimension(id);
 
             // Only format as fraction if user entered it as a fraction
             // Otherwise preserve decimal format
             if (currentUnit === 'inches' && dim.isValid && dim.wasFractional) {
                 el.value = dim.asFraction(64);
-                syncDimension(id);  // the tidied fraction is now the typed value
+                displayedText[id] = el.value;  // Keep the exact parsed value behind the tidier text.
             }
             // If decimal was entered, leave it as-is (already in el.value)
         }
@@ -1324,17 +1332,10 @@
 
         // Orientation toggle
         window.toggleOrientation = function() {
-            const hInput = document.getElementById('artwork-height');
-            const wInput = document.getElementById('artwork-width');
-
-            // Swap values - preserve display format
-            const tempH = hInput.value;
-            hInput.value = wInput.value;
-            wInput.value = tempH;
-
-            // Sync the swapped values into dimensions
-            syncDimension('artwork-height');
-            syncDimension('artwork-width');
+            const height = getDimensionValue('artwork-height');
+            const width = getDimensionValue('artwork-width');
+            setDimensionValue('artwork-height', width);
+            setDimensionValue('artwork-width', height);
 
             if (aspectLocked && lockedRatio) {
                 lockedRatio = 1 / lockedRatio;
@@ -2080,6 +2081,9 @@
                 console.error('Calculation error:', e);
                 document.getElementById('results').innerHTML =
                     `<span class="text-warning">Error: ${e.message}</span>`;
+            } finally {
+                // Include incomplete edits so Undo can recover a valid design.
+                observeEdit();
             }
         };
 
@@ -3131,6 +3135,116 @@
                 el.addEventListener('blur', () => {
                     if (pendingClampFields.delete(id)) calculate();
                 });
+            }
+        });
+
+        // Undo is local to this tab. Save snapshots of the editable form,
+        // including disabled mat fields, independent of persisted design history.
+        class SessionEdits {
+            constructor(limit = 40) {
+                this.limit = limit;
+                this.reset();
+            }
+
+            reset() {
+                this.states = [];
+                this.at = -1;
+                this.draft = null;
+            }
+
+            record(value, typing = false) {
+                this.draft = null;
+                if (value === this.states[this.at]) return;
+                if (typing && this.at >= 0) {
+                    this.draft = value;
+                    return;
+                }
+                this.states.splice(this.at + 1);
+                this.states.push(value);
+                if (this.states.length > this.limit + 1) this.states.shift();
+                this.at = this.states.length - 1;
+            }
+
+            commit() {
+                if (this.draft !== null) this.record(this.draft);
+            }
+
+            get canUndo() { return this.draft !== null || this.at > 0; }
+            get canRedo() { return this.draft === null && this.at < this.states.length - 1; }
+
+            step(direction) {
+                this.commit();
+                if (direction < 0 ? !this.canUndo : !this.canRedo) return null;
+                this.at += direction;
+                return this.states[this.at];
+            }
+        }
+
+        const edits = new SessionEdits();
+        const undoButton = document.getElementById('edit-undo');
+        const redoButton = document.getElementById('edit-redo');
+        let restoringEdit = false;
+
+        function editSnapshot() {
+            return JSON.stringify({
+                height: getDimensionValue('artwork-height'),
+                width: getDimensionValue('artwork-width'),
+                config: getCurrentConfig(),
+            });
+        }
+
+        function editButtons() {
+            undoButton.disabled = !edits.canUndo;
+            redoButton.disabled = !edits.canRedo;
+        }
+
+        function observeEdit() {
+            const value = editSnapshot();
+            if (restoringEdit) {
+                // Constraint changes may clamp an older snapshot on restoration.
+                edits.states[edits.at] = value;
+            } else {
+                edits.record(value, dimensionInputIds.includes(document.activeElement?.id));
+            }
+            editButtons();
+        }
+
+        function restoreEdit(direction) {
+            const value = edits.step(direction);
+            if (!value) return;
+            const { height, width, config } = JSON.parse(value);
+            restoringEdit = true;
+            try {
+                pendingClampFields.clear();
+                setDimensionValue('artwork-height', height);
+                setDimensionValue('artwork-width', width);
+                if (aspectLocked && height > 0 && width > 0) lockedRatio = width / height;
+                applyConfigToForm(config);
+                refreshDerivedUi();
+                calculate();
+            } finally {
+                restoringEdit = false;
+            }
+        }
+
+        for (const id of dimensionInputIds) {
+            // Runs after blur normalization and clamp reflection. A complete
+            // typing gesture occupies one undo slot, even with a locked ratio.
+            document.getElementById(id)?.addEventListener('blur', () => {
+                edits.commit();
+                editButtons();
+            });
+        }
+        undoButton.addEventListener('click', () => restoreEdit(-1));
+        redoButton.addEventListener('click', () => restoreEdit(1));
+        document.addEventListener('keydown', event => {
+            if (event.defaultPrevented || event.isComposing || openDialogId || event.altKey ||
+                !(event.ctrlKey || event.metaKey) ||
+                event.target.closest('input, textarea, select, [contenteditable]')) return;
+            const key = event.key.toLowerCase();
+            if (key === 'z' || (event.ctrlKey && key === 'y')) {
+                event.preventDefault();
+                restoreEdit(event.shiftKey || key === 'y' ? 1 : -1);
             }
         });
 
@@ -4348,6 +4462,7 @@
         // Re-read everything importData() may have written to storage and
         // refresh the UI that shows it.
         function applyImportedData(data) {
+            edits.reset();
             renderSavedConfigs();
             renderCustomSizes();
             renderHistory();
