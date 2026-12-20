@@ -3,6 +3,7 @@
 //! blank at its upper left. All remaining rectangles are disjoint.
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
+mod yield_search;
 
 // Integer nanometres preserve both 1/64" increments and metric inputs. Bound
 // untrusted bridge measurements so products and sums fit their integer types.
@@ -170,7 +171,7 @@ impl Request {
                 "This sheet is too small for the fitted blank."
             });
         }
-        let warning = None;
+        let warning = yield_search::populate(self, &mut plans);
         plans.sort_by_key(|p| {
             let largest = p
                 .offcuts
@@ -260,5 +261,44 @@ mod tests {
         ] {
             assert!(mat_cut_plans(value).contains("error"));
         }
+    }
+    #[test]
+    fn matching_priority_preserves_a_fourth_future_mat() {
+        let mut r = example();
+        let layouts = r.plans().unwrap();
+        assert_eq!(
+            layouts
+                .plans
+                .iter()
+                .map(|p| p.extra.unwrap())
+                .collect::<Vec<_>>(),
+            [3, 4, 3, 4]
+        );
+        r.prioritize_matches = true;
+        let best = r.plans().unwrap().plans.remove(0);
+        assert!(!best.cuts[0].vertical);
+        assert_eq!(best.extra, Some(4));
+        assert_eq!(best.offcuts[0].blanks.len(), 3);
+        assert_eq!(best.offcuts[1].blanks.len(), 1);
+        r.max_pass = Some(r.stock_height);
+        assert_eq!(r.plans().unwrap().plans[0].extra, Some(3));
+    }
+
+    #[test]
+    fn metric_precision_and_bounded_fallback() {
+        let mut r = example();
+        r.stock_height = Len::try_from(320.0 / 25.4).unwrap();
+        r.blank_height = Len::try_from(160.0 / 25.4).unwrap();
+        r.stock_width = Len::try_from(400.0 / 25.4).unwrap();
+        r.prioritize_matches = true;
+        r.blank_width = Len::try_from(200.0 / 25.4).unwrap();
+        assert_eq!(r.plans().unwrap().plans[0].extra, Some(3));
+        r.blank_height = Len(1);
+        let bounded = r.plans().unwrap();
+        assert!(bounded.warning.is_some());
+        assert!(bounded
+            .plans
+            .iter()
+            .all(|p| p.extra.is_none() && p.offcuts.iter().all(|o| o.blanks.is_empty())));
     }
 }
