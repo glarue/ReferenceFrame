@@ -993,10 +993,14 @@
                 validationConfig = new ValidationConfig();
             }
 
-            // Load settings unit preference
-            const storedUnit = localStorage.getItem(STORAGE_KEY_SETTINGS_UNIT);
-            if (storedUnit === 'mm' || storedUnit === 'inches') {
-                settingsUnit = storedUnit;
+            // Storage may be blocked even for reads. Keep the current tab usable.
+            try {
+                const storedUnit = localStorage.getItem(STORAGE_KEY_SETTINGS_UNIT);
+                if (storedUnit === 'mm' || storedUnit === 'inches') {
+                    settingsUnit = storedUnit;
+                }
+            } catch {
+                // Keep the in-memory unit.
             }
         }
 
@@ -2469,7 +2473,11 @@
         window.switchSettingsUnit = function(unit) {
             if (unit === settingsUnit) return;
             settingsUnit = unit;
-            localStorage.setItem(STORAGE_KEY_SETTINGS_UNIT, unit);
+            try {
+                localStorage.setItem(STORAGE_KEY_SETTINGS_UNIT, unit);
+            } catch {
+                // The unit change still applies in this tab.
+            }
             updateSettingsUnitButtons();
             populateSettingsModal();
         };
