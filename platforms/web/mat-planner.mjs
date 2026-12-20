@@ -290,7 +290,8 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
                 section.append(node('h4', name));
                 for (const size of list) {
                     const row = node('div');
-                    const use = node('button', stockLabel(size));
+                    const use = node('button');
+                    use.append(node('span', stockLabel(size)));
                     use.type = 'button';
                     use.setAttribute('aria-pressed', String(same(size, raw)));
                     use.addEventListener('click', () => useSheet(size));

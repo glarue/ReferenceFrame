@@ -2168,7 +2168,7 @@ select:focus,
     border-bottom: 1px solid var(--rf-border);
 }
 #stock-manager button:first-child { text-align: left; flex: 1; font-size: 16px; }
-#stock-manager button[aria-pressed="true"]::before { content: "✓ "; }
+#stock-manager button[aria-pressed="true"] span::before { content: "✓ "; }
 .stock-offcut {
     display: flex;
     flex-wrap: wrap;
