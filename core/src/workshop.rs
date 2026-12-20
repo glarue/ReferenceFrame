@@ -97,9 +97,122 @@ impl FrameDesign {
     }
 }
 
+/// Calculate a candidate without changing the original. Never allow input
+/// normalization to silently change a measured frame or its artwork.
+pub fn fit_existing_frame(
+    design: &FrameDesign,
+    height: f64,
+    width: f64,
+    outside: bool,
+    config: &ValidationConfig,
+    mm: bool,
+) -> Result<FrameDesign, String> {
+    if !design.has_mat() {
+        return Err("Choose a rabbet frame and turn on the mat first.".into());
+    }
+    if !height.is_finite() || !width.is_finite() || height <= 0.0 || width <= 0.0 {
+        return Err("Enter positive measurements for both height and width.".into());
+    }
+    let trim = if outside {
+        2.0 * design.frame_material_width
+    } else {
+        0.0
+    };
+    let (window_h, window_w) = design.get_mat_opening_dimensions();
+    let vertical = (height - trim - window_h) / 2.0;
+    let horizontal = (width - trim - window_w) / 2.0;
+    if vertical <= 0.0 || horizontal <= 0.0 {
+        let axis = if vertical <= 0.0 { "height" } else { "width" };
+        return Err(format!("The frame {axis} leaves no visible mat border. Check the frame size and artwork overlap."));
+    }
+    let mut candidate = design.clone();
+    candidate.mat_width_top_bottom = vertical;
+    candidate.mat_width_sides = horizontal;
+    candidate.symmetrical_mat = (vertical - horizontal).abs() < 1e-9;
+    let outcome = crate::constraints::apply_input_constraints(&candidate, config, mm);
+    if let Some(adjustment) = outcome.adjustments.first() {
+        return Err(format!(
+            "Check the current design first. {}",
+            adjustment.message
+        ));
+    }
+    let candidate = outcome.design;
+    let result = validate_design(&candidate, config, mm);
+    if let Some(error) = result.errors().first() {
+        return Err(error.message.clone());
+    }
+    Ok(candidate)
+}
+
+/// Shared bridge envelope. All successful results are full designs in inches.
+pub fn fit_json(
+    design: &FrameDesign,
+    height: f64,
+    width: f64,
+    outside: bool,
+    limits: Option<&str>,
+    mm: bool,
+) -> String {
+    let config = match limits
+        .filter(|s| !s.is_empty())
+        .map(ValidationConfig::from_json)
+    {
+        Some(Ok(c)) => c,
+        Some(Err(_)) => return r#"{"error":"Check the validation settings."}"#.to_string(),
+        None => ValidationConfig::default(),
+    };
+    match fit_existing_frame(design, height, width, outside, &config, mm) {
+        Ok(d) => serde_json::json!({"design": d}),
+        Err(e) => serde_json::json!({"error": e}),
+    }
+    .to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fits_outside_and_opening_without_quantizing() {
+        let d = FrameDesign::default();
+        let config = ValidationConfig::default();
+        let outside = fit_existing_frame(&d, 16.0, 20.0, true, &config, false).unwrap();
+        assert_eq!(outside.mat_width_top_bottom, 3.375);
+        assert_eq!(outside.mat_width_sides, 3.375);
+        assert!(outside.symmetrical_mat);
+        assert_eq!(outside.get_frame_outside_dimensions(), (16.0, 20.0));
+        assert_eq!(
+            fit_existing_frame(&d, 14.5, 18.5, false, &config, false).unwrap(),
+            outside
+        );
+        let (height, width) = (310.0 / 25.4, 410.0 / 25.4);
+        let measured = fit_existing_frame(&d, height, width, false, &config, true).unwrap();
+        assert!(!measured.symmetrical_mat);
+        assert_eq!(measured.get_frame_inside_dimensions(), (height, width));
+        assert_eq!(
+            measured.get_mat_opening_dimensions(),
+            d.get_mat_opening_dimensions()
+        );
+        assert_eq!(d, FrameDesign::default());
+    }
+
+    #[test]
+    fn rejects_unusable_targets_before_application() {
+        let mut d = FrameDesign::default();
+        let config = ValidationConfig::default();
+        for (h, w) in [
+            (f64::NAN, 12.0),
+            (12.0, f64::INFINITY),
+            (0.0, 10.0),
+            (9.25, 20.0),
+            (16.0, 13.25),
+            (300.0, 400.0),
+        ] {
+            assert!(fit_existing_frame(&d, h, w, true, &config, false).is_err());
+        }
+        d.frame_style = FrameStyle::SightSize;
+        assert!(fit_existing_frame(&d, 16.0, 20.0, true, &config, false).is_err());
+    }
 
     #[test]
     fn summary_uses_fitted_edges_and_respects_custom_validation() {
