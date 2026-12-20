@@ -773,6 +773,7 @@ test('importData accepts any 1.x version and ignores malformed 1.1 fields', () =
 test('clearAllData removes every known storage key', () => {
     const { ctx, KEYS, localStorage } = loadStorage();
     // Populate every key.
+    localStorage.setItem(KEYS.MAT_STOCK, JSON.stringify({ version: 1, saved: [[8, 10]] }));
     ctx.saveConfig('c', {});
     ctx.saveCustomSize('s', 1, 1);
     ctx.saveUnitPreference('mm');

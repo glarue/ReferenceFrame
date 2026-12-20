@@ -88,6 +88,106 @@ function describe(plan) {
         (plan.cuts.length === 2 ? ' first' : ' only');
 }
 
+// A size is an ordered [height, width] pair in inches, including metric stock.
+// Keep machine precision separate from editable text and display formatting.
+export function stockNumber(inches, metric) {
+    if (!Number.isFinite(inches) || inches <= 0) return '';
+    if (!metric) {
+        const count = Math.round(inches * 64);
+        if (count && Math.abs(count / 64 - inches) < 1e-9) {
+            const whole = Math.floor(count / 64);
+            let numerator = count % 64;
+            if (!numerator) return String(whole);
+            let denominator = 64;
+            while (numerator % 2 === 0) {
+                numerator /= 2;
+                denominator /= 2;
+            }
+            return (whole ? whole + ' ' : '') + numerator + '/' + denominator;
+        }
+    }
+    return (metric ? inches * 25.4 : inches).toFixed(8).replace(/\.?0+$/, '');
+}
+
+function validSize(size) {
+    // The Rust planner accepts lengths from one nanometre to 1e6 inches.
+    return Array.isArray(size) && size.length === 2 &&
+        size.every(n => Number.isFinite(n) && Math.round(n * 25400000) >= 1 && n <= 1e6);
+}
+
+function same(a, b) {
+    return a.every((n, i) => Math.abs(n - b[i]) < 1e-8);
+}
+
+function uniqueSizes(list, exclude = []) {
+    const sizes = [];
+    if (Array.isArray(list)) {
+        for (const size of list) {
+            if (validSize(size) && !exclude.some(s => same(s, size)) &&
+                !sizes.some(s => same(s, size))) sizes.push(size);
+        }
+    }
+    return sizes;
+}
+
+export class StockSizes {
+    constructor(key, storage = () => globalThis.localStorage) {
+        this.key = key;
+        this.storage = storage;
+        this.saved = [];
+        this.recent = [];
+        this.temporary = false;
+        try {
+            const data = JSON.parse(storage().getItem(key));
+            if (data?.version === 1) {
+                this.saved = uniqueSizes(data.saved);
+                this.recent = uniqueSizes(data.recent, this.saved).slice(0, 5);
+            }
+        } catch {
+            this.temporary = true;
+        }
+    }
+
+    persist() {
+        const { saved, recent } = this;
+        try {
+            this.storage().setItem(this.key, JSON.stringify({ version: 1, saved, recent }));
+            this.temporary = false;
+        } catch {
+            // Retain edits in this tab if storage is blocked or full.
+            this.temporary = true;
+        }
+    }
+
+    isSaved(size) { return this.saved.some(s => same(s, size)); }
+
+    remember(size) {
+        if (!validSize(size) || this.isSaved(size) || this.recent[0] && same(this.recent[0], size)) return;
+        this.recent = [size, ...this.recent.filter(s => !same(s, size))].slice(0, 5);
+        this.persist();
+    }
+
+    save(size) {
+        if (!validSize(size) || this.isSaved(size)) return;
+        this.saved.unshift(size);
+        this.recent = this.recent.filter(s => !same(s, size));
+        this.persist();
+    }
+
+    remove(size) {
+        this.saved = this.saved.filter(s => !same(s, size));
+        this.recent = this.recent.filter(s => !same(s, size));
+        this.persist();
+    }
+
+    groups(metric, presets) {
+        const mm = metric ? uniqueSizes(presets?.mm).map(pair => pair.map(n => n / 25.4)) : [];
+        const common = uniqueSizes([...mm, ...uniqueSizes(presets?.inches)], [...this.saved, ...this.recent]);
+        return [['Recent', this.recent], ['Saved', this.saved], ['Common sizes', common]]
+            .filter(([, sizes]) => sizes.length);
+    }
+}
+
 export function attachMatPlanner({ document, isMetric, formatDisplay, measuredInches, solve }) {
     const field = id => document.getElementById(id);
     const page = field('mat-planner');
