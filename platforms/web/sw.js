@@ -6,13 +6,13 @@
 // ============================================================================
 // The project's cache-busting mechanism is one shared version token, passed as
 // the `v` query parameter on every app asset URL in index.html (CSS, storage.js,
-// the WASM JS glue and the .wasm binary) and in PRECACHE_URLS below; the deploy
+// the workshop module, WASM JS glue and .wasm binary) and in PRECACHE_URLS below; the deploy
 // step stamps the token into both files.
 // Those params bust the HTTP cache for browsers without service worker
 // support, and produce distinct cache keys here.
 //
 // This service worker complements that convention:
-//   - Same-origin app files (page navigations and .html/.css/.js/.wasm URLs)
+//   - Same-origin app files (page navigations and .html/.css/.js/.mjs/.wasm URLs)
 //     are fetched network-first (into CACHE_NAME), so deploys reach
 //     SW-enabled browsers immediately; the cache is only a fallback for
 //     offline use. Offline page loads ignore the query string, so shared
@@ -38,6 +38,7 @@ const PRECACHE_URLS = [
     './index.html',
     './styles.css?v=20260923-phase5',
     './storage.js?v=20260923-phase5',
+    './workshop.mjs?v=20260923-phase5',
     './manifest.json',
     './pkg/referenceframe_wasm.js?v=20260923-phase5',
     './pkg/referenceframe_wasm_bg.wasm?v=20260923-phase5',
@@ -82,7 +83,7 @@ self.addEventListener('fetch', event => {
                        event.request.destination === 'document';
 
     // Network-first for same-origin app files: page loads and any
-    // .html/.css/.js/.wasm URL. (Cross-origin CDN scripts fall through to the
+    // .html/.css/.js/.mjs/.wasm URL. (Cross-origin CDN scripts fall through to the
     // cache-first branch below. The SW is not registered on localhost, so
     // this is not a dev-time aid.)
     if (url.origin === self.location.origin && (
@@ -90,6 +91,7 @@ self.addEventListener('fetch', event => {
         url.pathname.endsWith('.html') ||
         url.pathname.endsWith('.css') ||
         url.pathname.endsWith('.js') ||
+        url.pathname.endsWith('.mjs') ||
         url.pathname.endsWith('.wasm') ||
         url.pathname === '/' ||
         url.pathname.endsWith('/'))) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { borderRows } from './workshop.mjs';
 import init, { WasmFrameDesign } from './pkg/referenceframe_wasm.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url));
@@ -44,7 +45,7 @@ for (const [style, top, sides, margin, metric, shift = 0] of [
         const summary = JSON.parse(design.getWorkshopSummary(1/8, 1/16, null, metric));
         assert.ok(!summary.validation.issues.some(issue => issue.severity === 'Error'));
         const context = {
-            window: {}, currentSummary: summary, currentUnit: metric ? 'mm' : 'inches',
+            window: {}, borderRows, currentSummary: summary, currentUnit: metric ? 'mm' : 'inches',
             formatDisplay: fmt,
         };
         runInNewContext(exportCode, context);

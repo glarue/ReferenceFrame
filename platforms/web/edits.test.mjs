@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { runInNewContext } from 'node:vm';
-
-const html = readFileSync(new URL('index.html', import.meta.url), 'utf8');
-const code = html.slice(html.indexOf('class SessionEdits'), html.indexOf('const edits = new SessionEdits'));
-const SessionEdits = runInNewContext(code + 'SessionEdits');
+import { attachSessionEdits, SessionEdits } from './workshop.mjs';
 
 test('multiple keystrokes and simultaneous dimensions are one edit', () => {
     const edits = new SessionEdits();
@@ -44,4 +39,44 @@ test('bound includes current state and reset drops the previous project', () => 
     edits.record('import');
     assert.ok(!edits.canUndo);
     assert.ok(!edits.canRedo);
+});
+
+test('shortcuts leave native editing and dialogs alone, then restore one snapshot', () => {
+    const events = {};
+    const button = { addEventListener() {} };
+    const doc = {
+        getElementById: () => button,
+        addEventListener: (name, fn) => { events[name] = fn; },
+    };
+    let modal = false;
+    let current = { height: 8 };
+    const api = attachSessionEdits({
+        document: doc, dimensionInputIds: [], modalOpen: () => modal,
+        editSnapshot: () => JSON.stringify(current),
+        applySnapshot(value) {
+            current = value;
+            api.observeEdit();
+        },
+    });
+    api.observeEdit();
+    current = { height: 16 };
+    api.observeEdit();
+    let captured = 0;
+    function key(input, shiftKey = false) {
+        events.keydown({
+            key: 'z', ctrlKey: true, shiftKey, target: { closest: () => input },
+            preventDefault: () => captured++,
+        });
+    }
+    key(true);
+    modal = true;
+    key(false);
+    assert.equal(captured, 0);
+    assert.equal(current.height, 16);
+    modal = false;
+    key(false);
+    assert.equal(current.height, 8);
+    key(false, true);
+    assert.equal(current.height, 16);
+    assert.equal(captured, 2);
 });

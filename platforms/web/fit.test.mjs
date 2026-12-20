@@ -3,15 +3,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { runInNewContext } from 'node:vm';
+import { attachFit } from './workshop.mjs';
 import init, { WasmFrameDesign, DimensionInput, mmToInches } from './pkg/referenceframe_wasm.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url));
 await init({ module_or_path: read('pkg/referenceframe_wasm_bg.wasm') });
-const html = read('index.html').toString();
-const start = html.indexOf('function measuredInches(');
-const code = html.slice(start, html.indexOf('// Share functionality', start));
-
 test('fit preview and cancellation preserve the design, apply commits one full-precision edit', () => {
     const fields = {};
     const field = id => fields[id] ??= {
@@ -24,11 +20,16 @@ test('fit preview and cancellation preserve the design, apply commits one full-p
     let updates = 0;
     const context = {
         document: { getElementById: field }, currentUnit: 'inches',
-        currentDesign: design, DimensionInput, mmToInches, validationConfig: null,
+        getDesign: () => design, DimensionInput, mmToInches, getConfig: () => null,
+        isMetric: () => context.currentUnit === 'mm',
         formatDisplay: value => String(value), closeDialog() {},
-        setDimensionValue() {}, setMatWidths: (...values) => edits.push(values), calculate: () => updates++,
+        applyFit: result => {
+            edits.push([result.mat_width_top_bottom, result.mat_width_sides,
+                result.mat_overlap, !result.symmetrical_mat]);
+            updates++;
+        },
     };
-    runInNewContext(code, context);
+    attachFit(context);
     const form = field('fit-form');
     const submit = () => form.submit({ preventDefault() {} });
     field('fit-height').value = '14 1/2';
