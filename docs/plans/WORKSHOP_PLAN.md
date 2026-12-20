@@ -2,6 +2,51 @@
 
 Starting points are root 9857107 and mobile 3621f35. Work locally in the two existing repositories. Each numbered step is a checkpoint. Keep commits small by concern and repository. Work on platform adapters independently within a checkpoint, with one owner per file. Record the checks and any outstanding device work. No deployment, tags or release version changes.
 
+## Implementation record
+
+All six checkpoints are implemented locally. The original plan follows below.
+The last code revisions for this pass are root `291a144` and mobile `55800d0`.
+The mobile repo is separate and stays local. Publish a v3-capable web reader
+before distributing iOS builds that create weighted QR codes.
+
+| Area | Where to start | Behavior checked |
+|---|---|---|
+| Cut sheets | `core/src/validation.rs`, `platforms/web/cut-sheet.test.mjs`, mobile `lib/services/export_service.dart` | Fitted cuts, exact seat, window and long-point lengths. Errors block export. The web timestamp sits clear of the QR code. |
+| Save and restore | Mobile `lib/services/history_save.dart`, `lib/state/backup.dart`, `lib/state/storage.dart`, `docs/BACKUPS.md` | Snapshot saves, failed writes, checked iOS v3 files, staged images, merge and replace. Restore leaves the current design open. |
+| Shared dimensions | `core/src/workshop.rs`, `core/tests/workshop_cases.json` | Both bridges run the same reference designs. Clients format the Rust measurements. |
+| Existing frames | `fit_existing_frame`, `platforms/web/workshop.mjs`, mobile `lib/widgets/fit_frame_dialog.dart` | Preview a fit from opening or outside measurements and apply it in a single edit. |
+| Workshop and edits | `platforms/web/workshop.mjs`, mobile `lib/screens/workbench_screen.dart`, `lib/state/session_edits.dart` | Per-piece checks reset with changed measurements. Each client retains up to 40 edits for this session. |
+| Mat and presentation | `core/src/frame.rs`, `core/src/shareable_url.rs`, mobile `lib/screens/photo_preview_screen.dart` | Equal and opposite border changes, trimmed-edge offsets, weighted v3 links and centered v2 links. Hold-to-compare lives in the iOS artwork preview. |
+
+### Verification
+
+- Rust core passed 428 tests including edge cases, golden SVGs and doctests.
+  Two manual SVG dump helpers stayed ignored. Preset drift checks passed.
+- The WASM build and 83 Node tests passed. A Chromium check exercised fit,
+  undo, validation recovery, workbench and a weighted link. The rendered
+  A4 PDF showed the expected cut offsets. Decoding its QR image with Core
+  Image returned the printed URL. Deployment staging included the new module.
+- On macOS, `bash scripts/check_mobile.sh` in the mobile repo passed 15 bridge,
+  269 Flutter and two native-host tests. Flutter analysis and Fastfile syntax
+  checks passed. The test lane logs both revisions. No release lane ran.
+- Three integration tests passed on a disposable iPhone simulator across
+  `integration_test/simple_test.dart` and `integration_test/workshop_test.dart`.
+  The workshop flow fitted a frame, reversed and restored the edit, checked
+  a cut, compared a pinned preview, generated a PDF with a sample artwork,
+  restored the saved image and merged the same backup without duplication.
+
+### Before release
+
+Use the manual checks in mobile `docs/BACKUPS.md` to exercise the system
+Files picker, including cancellation and a relaunch after restore. The
+integration test used a temporary library and passed JSON directly into
+the restore code. Reported write failures roll back. Termination between
+file and preference writes can interrupt recovery. Keep an independent
+backup until verified. Check a physical print for margins and try a
+non-ASCII title. The iOS PDF library warned about its built-in fonts.
+The simulator build used CocoaPods and warned that the printing and
+Rust bridge plugins lack Swift Package Manager support.
+
 ## 1. Reliable cut sheets
 
 1. Preserve the distinction between exact rabbet seat, fitted loose parts and mat window. Include glazing and backing with or without mat. Keep height × width consistent. Name the reference edge on miter cuts. Apply to print and text and align calculator labels. Default fixture in inches must give seat 12.5 × 16.5 and fitted 12.375 × 16.375. Exercise zero clearance, sight-size, unequal mats and metric. Check paper layout with long labels.
