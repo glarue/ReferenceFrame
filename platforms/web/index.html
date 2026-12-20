@@ -3681,20 +3681,12 @@
         function addPdfFooter(pdf) {
             const footerY = 287; // Near bottom of A4 page (297mm height)
             const leftMargin = 10;
-            const rightMargin = 200; // 210 - 10
-
-            // Gray color for footer text
+            // Keep the bottom-right corner clear for the QR code and its link.
             pdf.setTextColor(128, 128, 128);
             pdf.setFontSize(8);
             pdf.setFont('helvetica', 'normal');
-
-            // "ReferenceFrame" on left
-            pdf.text('ReferenceFrame', leftMargin, footerY);
-
-            // Timestamp on right (YYYY-MM-DD HH:MM format to match iOS)
-            const now = new Date();
-            const timestamp = now.toISOString().slice(0, 16).replace('T', ' ');
-            pdf.text(timestamp, rightMargin, footerY, { align: 'right' });
+            const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            pdf.text(`ReferenceFrame   ${timestamp} UTC`, leftMargin, footerY);
         }
 
         // ===================================================================

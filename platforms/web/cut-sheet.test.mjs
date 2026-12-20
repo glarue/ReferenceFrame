@@ -96,3 +96,29 @@ test('a legacy configuration recenters a weighted mat', () => {
     context.applyConfigToForm({ mat_width_tb: 2, mat_width_lr: 2, mat_bottom_weight: .25 });
     assert.equal(inputs['mat-bottom-weight'], .25);
 });
+
+test('the PDF timestamp stays clear of the QR image', async () => {
+    const code = html.slice(html.indexOf('async function addQrCode('), html.indexOf('function getCurrentConfig('));
+    const rows = [];
+    let qr;
+    const pdf = {
+        setFont() {}, setFontSize() {}, setTextColor() {}, textWithLink() {},
+        getTextWidth: value => value.length * 2,
+        text: (value, x, y, options) => rows.push({ value, x, y, align: options?.align }),
+        addImage: (_, type, x, y, width, height) => { qr = { x, y, width, height }; },
+    };
+    const context = {
+        window: { location: { origin: 'https://example.org', pathname: '/' } },
+        generateSharePayload: () => 'test', generateQrCodeDataUrl: () => 'test',
+    };
+    runInNewContext(code, context);
+    await context.addQrCode(pdf, { summary: {} });
+    context.addPdfFooter(pdf);
+    assert.ok(qr);
+    assert.ok(rows.some(row => /\d{4}-\d{2}-\d{2}/.test(row.value)));
+    for (const row of rows) {
+        if (row.y < qr.y || row.y > qr.y + qr.height) continue;
+        const right = row.x + (row.align === 'right' ? 0 : pdf.getTextWidth(row.value));
+        assert.ok(right < qr.x - 3, `Footer overlaps the QR code: ${row.value}`);
+    }
+});
