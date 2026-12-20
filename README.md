@@ -20,9 +20,13 @@ A picture-frame design calculator for woodworkers, built on a shared Rust core.
   - float frames are planned (`FLOAT_FRAME_PLAN.md`)
 - **Mats** support separate horizontal and vertical borders and configurable overlap. Bottom weighting shifts the window up without changing the outer size.
 - **Fit an existing frame** previews borders from a visible opening or outside measurements. Enter the moulding width first when measuring the outside.
-- **Workbench** groups matching rails in pairs or all four for a square frame. Tap anywhere on a row once per cut. A half-filled box shows the first rail in a pair, and a four-part grid tracks square frames. Each panel and mat cut has its own check.
+- **Workbench** has its own mobile tab and a button in the web header. It groups matching rails in pairs or all four for a square frame. Tap anywhere on a row once per cut. A half-filled box shows the first rail in a pair, and a four-part grid tracks square frames. Each panel and mat cut has its own check.
   - Tap a completed row to reset just that row to zero. Undo reverses the last action, including clearing all checks.
   - Changing the cut plan clears progress. The illustrations show orientation and materials. Use the printed measurements for cuts.
+  - **Mat cutting plan** opens for matted frames. The window guide works without stock dimensions. Place the fitted blank face down, mark the top on the back and choose the edge against the parallel guide. Use the displayed distance from that edge, including any mat hidden under the frame lip. Check your cutter’s instructions for blade direction, depth and stop calibration.
+  - To size the blank, enter the squared sheet height and width. Set **Max pass** to the usable cutting length if space is limited. Disable rotation for directional stock. Select a layout for numbered straight cuts, measuring from the indicated edges. Only the numbered lines are cuts for this blank.
+  - **Largest offcut** preserves the largest intact rectangle. **Most matching mats** maximizes the additional blanks available across the offcuts. Dashed outlines show one layout for those future blanks. Both assume full-length cuts on each piece and negligible material loss to the knife. The planner falls back to largest offcut with a notice for unusually large searches.
+  - Stock measurements stay in the current session. Changing the design or switching units resets the planner.
 - **Design edits** support undo and redo for up to 40 changes in the current session.
 - **Assembly clearance:** "cut to fit" sizes for glazing, backing, and the mat's outer edge.
 - **Joinery and hanging:**
