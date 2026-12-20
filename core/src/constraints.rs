@@ -85,6 +85,15 @@ pub fn apply_input_constraints(
         d.float_reveal = 0.0;
     }
 
+    if d.has_mat() && d.mat_bottom_weight.is_finite() {
+        let shift = d.mat_shift();
+        if shift != d.mat_bottom_weight {
+            record("mat_bottom_weight", d.mat_bottom_weight, shift,
+                format!("Window shift limited to {} to keep the mat inside the frame", fmt(shift)));
+            d.mat_bottom_weight = shift;
+        }
+    }
+
     // --- Minimum dimensions ---
     for (field, label, value) in [
         ("frame_material_width", "Frame width", &mut d.frame_material_width),

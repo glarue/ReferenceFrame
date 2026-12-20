@@ -20,6 +20,9 @@ pub struct WorkshopSummary {
     pub mat_width_top_bottom: f64,
     pub mat_width_sides: f64,
     pub mat_overlap: f64,
+    pub mat_bottom_weight: f64,
+    pub mat_visible_top: f64,
+    pub mat_visible_bottom: f64,
     pub mat_cuts: Option<MatCuts>,
     pub rabbet_width: f64,
     pub rabbet_depth: f64,
@@ -61,6 +64,9 @@ impl FrameDesign {
             mat_width_top_bottom: self.mat_width_top_bottom,
             mat_width_sides: self.mat_width_sides,
             mat_overlap: self.mat_overlap,
+            mat_bottom_weight: self.mat_shift(),
+            mat_visible_top: self.visible_mat_borders().top,
+            mat_visible_bottom: self.visible_mat_borders().bottom,
             mat_cuts: self.has_mat().then(|| self.mat_cuts()),
             rabbet_width: self.rabbet_width,
             rabbet_depth: self.rabbet_depth,
@@ -171,6 +177,47 @@ pub fn fit_json(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weighting_shifts_the_window_without_resizing_the_sheet_or_frame() {
+        let before: FrameDesign = serde_json::from_str("{}").unwrap();
+        assert_eq!(before.mat_shift(), 0.0);
+        let mut after = before.clone();
+        after.mat_bottom_weight = 0.375;
+        assert_eq!(
+            before.get_frame_outside_dimensions(),
+            after.get_frame_outside_dimensions()
+        );
+        assert_eq!(
+            before.get_fitted_component_dimensions(),
+            after.get_fitted_component_dimensions()
+        );
+        assert_eq!(
+            before.get_mat_opening_dimensions(),
+            after.get_mat_opening_dimensions()
+        );
+        assert_eq!(after.mat_cuts().top, 1.9375);
+        assert_eq!(after.mat_cuts().bottom, 2.6875);
+        assert_eq!(after.mat_cuts().sides, 2.3125);
+        assert_eq!(
+            FrameDesign::interpolate(&before, &after, 0.5).mat_shift(),
+            0.1875
+        );
+        let config = ValidationConfig::default();
+        let mut history = crate::history::DesignHistory::default();
+        assert!(history.add_entry(before, 1, String::new(), false));
+        assert!(history.add_entry(after.clone(), 2, String::new(), false));
+        let restored =
+            crate::history::DesignHistory::from_json(&history.to_json().unwrap()).unwrap();
+        assert_eq!(restored.entries[0].design.mat_shift(), 0.375);
+        for (input, limit) in [(3.0, 2.0), (-1.0, 0.0)] {
+            after.mat_bottom_weight = input;
+            assert!(validate_design(&after, &config, false).has_errors());
+            let result = crate::constraints::apply_input_constraints(&after, &config, false);
+            assert_eq!(result.design.mat_bottom_weight, limit);
+            assert_eq!(result.adjustments[0].field, "mat_bottom_weight");
+        }
+    }
 
     #[test]
     fn fits_outside_and_opening_without_quantizing() {

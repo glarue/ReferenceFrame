@@ -44,6 +44,8 @@ pub struct FrameDesign {
 
     // Mat configuration
     pub mat_width_top_bottom: f64,
+    /// Upward window shift. Opposite border adjustments keep the outside fixed.
+    pub mat_bottom_weight: f64,
     pub mat_width_sides: f64,
     pub mat_overlap: f64,
 
@@ -86,6 +88,7 @@ impl Default for FrameDesign {
             artwork_width: d.artwork_width,
             artwork_height: d.artwork_height,
             mat_width_top_bottom: d.mat_width,
+            mat_bottom_weight: 0.0,
             mat_width_sides: d.mat_width,
             mat_overlap: d.mat_overlap,
             rabbet_width: d.rabbet_width,
@@ -224,13 +227,32 @@ impl FrameDesign {
         ((h - m).max(0.0), (w - m).max(0.0))
     }
 
+    /// Effective shift, including during animation overshoot.
+    pub fn mat_shift(&self) -> f64 {
+        if self.has_mat() {
+            self.mat_bottom_weight.clamp(0.0, self.mat_width_top_bottom.max(0.0))
+        } else {
+            0.0
+        }
+    }
+
+    pub fn visible_mat_borders(&self) -> MatCuts {
+        let shift = self.mat_shift();
+        MatCuts {
+            top: self.mat_width_top_bottom - shift,
+            bottom: self.mat_width_top_bottom + shift,
+            sides: self.mat_width_sides,
+        }
+    }
+
     /// Distances from the trimmed mat edges to the window, in inches.
     pub fn mat_cuts(&self) -> MatCuts {
+        let visible = self.visible_mat_borders();
         let hidden = self.rabbet_width - self.xy_assembly_margin();
         MatCuts {
-            top: self.mat_width_top_bottom + hidden,
-            bottom: self.mat_width_top_bottom + hidden,
-            sides: self.mat_width_sides + hidden,
+            top: visible.top + hidden,
+            bottom: visible.bottom + hidden,
+            sides: visible.sides + hidden,
         }
     }
 
@@ -318,6 +340,7 @@ impl FrameDesign {
         FrameDesign {
             artwork_width: lerp(from.artwork_width, to.artwork_width, t),
             artwork_height: lerp(from.artwork_height, to.artwork_height, t),
+            mat_bottom_weight: lerp(from.mat_bottom_weight, to.mat_bottom_weight, t),
             mat_width_top_bottom: lerp(from.mat_width_top_bottom, to.mat_width_top_bottom, t),
             mat_width_sides: lerp(from.mat_width_sides, to.mat_width_sides, t),
             mat_overlap: lerp(from.mat_overlap, to.mat_overlap, t),
