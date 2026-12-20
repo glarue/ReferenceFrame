@@ -3,7 +3,7 @@
 //! A design is packed into a compact fixed-point binary payload, base64-encoded
 //! (URL-safe, no padding), and carried in the `?d=` query parameter. The v0
 //! layout was originally ported from the Python `shareable_url.py`; formats v1
-//! and v2 extend it (see "Format versioning" below), and every format still
+//! through v3 extend it (see "Format versioning" below), and every format still
 //! decodes.
 
 use serde::{Deserialize, Serialize};
@@ -45,6 +45,8 @@ pub struct ShareableParams {
     pub frame_style: FrameStyle, // format v2 (packed into reserved flag bits 3-2)
     #[serde(default)]
     pub float_reveal: f64, // format v2 (appended uint16)
+    #[serde(default)]
+    pub mat_bottom_weight: f64, // v3 shift, absent for centered mats
 }
 
 impl ShareableParams {
@@ -84,6 +86,7 @@ impl ShareableParams {
             unit_mm,
             frame_style: design.frame_style,
             float_reveal: design.float_reveal,
+            mat_bottom_weight: design.mat_shift(),
         }
     }
 
@@ -106,7 +109,7 @@ impl ShareableParams {
             artwork_height: self.artwork_height,
             artwork_width: self.artwork_width,
             mat_width_top_bottom: mat_tb,
-            mat_bottom_weight: 0.0,
+            mat_bottom_weight: if self.include_mat { self.mat_bottom_weight } else { 0.0 },
             mat_width_sides: mat_sides,
             mat_overlap,
             rabbet_width: self.rabbet_width,
@@ -163,9 +166,9 @@ impl std::error::Error for DecodeError {}
 // Format versioning
 // ============================================================================
 //
-// The flags byte (last byte of the payload) is laid out as:
+// The flags byte (byte 29 for v1 and later) is laid out as:
 //
-//     bit 7..5: format version (currently 2)
+//     bit 7..5: format version (2 for centered mats, 3 for shifted mats)
 //     bit 4:    reserved (must be 0)
 //     bit 3..2: frame_style (0 = rabbet, 1 = sight-size, 2 = float; format v2)
 //     bit 1:    unit_mm
@@ -177,18 +180,19 @@ impl std::error::Error for DecodeError {}
 // appends float_reveal (uint16 → 39 bytes total) and stores frame_style in the
 // previously-reserved flag bits 3..2. All URLs generated before versioning have
 // zero in the top bits, so they decode as version 0 / rabbet. The decoder reads
-// v0, v1, and v2; any other version is rejected. Payload length implies the
-// version (28/30 → v0, 37 → v1, 39 → v2) and is cross-checked against the
+// v0 through v3. Version 3 adds a uint24 window shift. Payload length implies the
+// version (28/30 → v0, 37 → v1, 39 → v2, 42 → v3) and is cross-checked against the
 // version bits so a mismatched/future payload can't be misparsed.
 
 /// Current binary format version (stored in the top 3 bits of the flags byte)
-const FORMAT_VERSION: u8 = 2;
+const FORMAT_VERSION: u8 = 3;
 
 /// Byte length of a version-1 payload (30-byte v0 layout + 7 appended bytes)
 const V1_LEN: usize = 37;
 
 /// Byte length of a version-2 payload (37-byte v1 layout + float_reveal uint16)
 const V2_LEN: usize = 39;
+const V3_LEN: usize = 42;
 
 /// Bit position of the version within the flags byte
 const VERSION_SHIFT: u8 = 5;
@@ -260,12 +264,16 @@ fn frame_style_from_bits(bits: u8) -> FrameStyle {
 ///     1 × uint24: mat_width_sides (left/right)
 ///     2 × uint16: mat_overlap, assembly_margin
 ///     1 × uint16: float_reveal
+/// Version 3 adds the nonzero mat shift as a uint24 (42 bytes total).
 ///
 /// The first 30 bytes are byte-identical to the v0 layout (so v0 URLs are a
 /// prefix); v1 appends 7 bytes after the flags byte, v2 appends 2 more. All
 /// values are stored in inches; out-of-range values are clamped, not wrapped.
 pub fn generate_shareable_url(params: &ShareableParams) -> String {
-    let mut packed = Vec::with_capacity(V2_LEN);
+    // Keep centered designs readable on older clients and their QR codes stable.
+    let weighted = params.include_mat && params.mat_bottom_weight > 0.0;
+    let version = if weighted { FORMAT_VERSION } else { 2 };
+    let mut packed = Vec::with_capacity(if weighted { V3_LEN } else { V2_LEN });
 
     // uint24 fields: h, w, mw (top/bottom), fw, fd (15 bytes total)
     packed.extend_from_slice(&pack_uint24(params.artwork_height));
@@ -288,7 +296,7 @@ pub fn generate_shareable_url(params: &ShareableParams) -> String {
     let flags = (params.include_mat as u8)
         | ((params.unit_mm as u8) << 1)
         | (frame_style_to_bits(params.frame_style) << 2)
-        | (FORMAT_VERSION << VERSION_SHIFT);
+        | (version << VERSION_SHIFT);
     packed.push(flags);
 
     // Version-1 appended fields (7 bytes total).
@@ -298,6 +306,9 @@ pub fn generate_shareable_url(params: &ShareableParams) -> String {
 
     // Version-2 appended field (2 bytes).
     packed.extend_from_slice(&pack_uint16(params.float_reveal));
+    if weighted {
+        packed.extend_from_slice(&pack_uint24(params.mat_bottom_weight));
+    }
 
     // Base64 encode (URL-safe, no padding). Returns just the encoded string;
     // the caller builds the full URL based on their deployment location.
@@ -323,12 +334,12 @@ pub fn decode_payload(b64: &str) -> Result<ShareableParams, DecodeError> {
         .map_err(|_| DecodeError::InvalidBase64)?;
 
     // Payload length selects the format: 28/30 = v0 (flags is the last byte),
-    // 37 = v1 and 39 = v2 (the 30-byte v0 layout plus 7 or 9 appended bytes;
+    // 37 = v1, 39 = v2 and 42 = v3 (the 30-byte v0 layout with appended bytes;
     // flags at index 29).
     let flags = match bytes.len() {
         28 => bytes[27],
         30 => bytes[29],
-        V1_LEN | V2_LEN => bytes[29],
+        V1_LEN | V2_LEN | V3_LEN => bytes[29],
         _ => return Err(DecodeError::TruncatedData),
     };
 
@@ -377,7 +388,7 @@ pub fn decode_payload(b64: &str) -> Result<ShareableParams, DecodeError> {
     // Format v2 appends float_reveal (uint16) and stores frame_style in the
     // flag bits; older formats have zero there → rabbet / zero reveal.
     let frame_style = frame_style_from_bits(flags >> 2);
-    let float_reveal = if bytes.len() == V2_LEN {
+    let float_reveal = if bytes.len() >= V2_LEN {
         unpack_uint16(&bytes[37..39])
     } else {
         0.0
@@ -387,6 +398,7 @@ pub fn decode_payload(b64: &str) -> Result<ShareableParams, DecodeError> {
     // so a corrupt or future payload is rejected rather than misparsed.
     let version = flags >> VERSION_SHIFT;
     let expected_version = match bytes.len() {
+        V3_LEN => 3,
         V2_LEN => 2,
         V1_LEN => 1,
         _ => 0,
@@ -418,12 +430,32 @@ pub fn decode_payload(b64: &str) -> Result<ShareableParams, DecodeError> {
         unit_mm,
         frame_style,
         float_reveal,
+        mat_bottom_weight: if bytes.len() == V3_LEN { unpack_uint24(&bytes[39..42]) } else { 0.0 },
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_weighted_mats_need_version_three() {
+        let mut d = FrameDesign::default();
+        for shift in [0.0, 0.375, 7.25] {
+            d.mat_width_top_bottom = 8.0;
+            d.mat_bottom_weight = shift;
+            let payload = generate_shareable_url(&ShareableParams::from_design(&d, 0.125, true));
+            let mut bytes = URL_SAFE_NO_PAD.decode(&payload).unwrap();
+            assert_eq!(bytes.len(), if shift == 0.0 { V2_LEN } else { V3_LEN });
+            let decoded = decode_payload(&payload).unwrap();
+            assert_eq!(decoded.to_design().mat_shift(), shift);
+            assert_eq!(decoded.to_design().mat_cuts(), d.mat_cuts());
+            if shift > 0.0 {
+                bytes.truncate(V2_LEN);
+                assert!(matches!(decode_payload(&URL_SAFE_NO_PAD.encode(bytes)), Err(DecodeError::UnsupportedVersion(3))));
+            }
+        }
+    }
 
     #[test]
     fn test_pack_unpack_uint24() {
@@ -463,6 +495,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
 
         let encoded = generate_shareable_url(&params);
@@ -497,6 +530,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
 
         let encoded = generate_shareable_url(&params);
@@ -596,7 +630,7 @@ mod tests {
     // --- Format versioning ---
 
     #[test]
-    fn test_encoder_writes_current_format_version() {
+    fn centered_mats_keep_version_two() {
         let params = ShareableParams {
             artwork_height: 8.0,
             artwork_width: 12.0,
@@ -617,12 +651,12 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let bytes = URL_SAFE_NO_PAD.decode(&encoded).unwrap();
         let flags = bytes[29];
-        // Top 3 bits carry the current FORMAT_VERSION; flag bits intact
-        assert_eq!(flags >> VERSION_SHIFT, FORMAT_VERSION);
+        assert_eq!(flags >> VERSION_SHIFT, 2);
         assert_eq!(flags & 0x03, 0x03);
     }
 
@@ -674,6 +708,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -707,6 +742,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -737,6 +773,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -769,6 +806,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -799,6 +837,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -834,6 +873,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -866,6 +906,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         let url = format!("https://example.com/?d={}", encoded);
@@ -899,6 +940,7 @@ mod tests {
             assembly_margin: 0.0,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
 
         let encoded = generate_shareable_url(&params);
@@ -946,6 +988,7 @@ mod tests {
             unit_mm: false,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         };
 
         let encoded = generate_shareable_url(&params);
@@ -1021,6 +1064,7 @@ mod tests {
             unit_mm: false,
             frame_style: FrameStyle::SightSize,
             float_reveal: 0.25,
+            mat_bottom_weight: 0.0,
         };
         let encoded = generate_shareable_url(&params);
         // v2 payloads are 39 bytes.
@@ -1086,6 +1130,7 @@ mod tests {
             glazing_thickness: 0.57,
             rabbet_width: 1.13,
             float_reveal: 0.57,
+            mat_bottom_weight: 0.0,
             ..ShareableParams::default()
         };
         let d = decode_shareable_url(&format!("?d={}", generate_shareable_url(&params))).unwrap();
@@ -1153,6 +1198,7 @@ mod tests {
             blade_width: 0.125,
             include_mat: true, unit_mm: false,
             frame_style: FrameStyle::Rabbet, float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         });
     }
 
@@ -1172,6 +1218,7 @@ mod tests {
             rabbet_width: 0.25, rabbet_depth: 0.375, blade_width: 0.125,
             include_mat: true, unit_mm: true,
             frame_style: FrameStyle::Rabbet, float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         });
     }
 
@@ -1192,6 +1239,7 @@ mod tests {
             rabbet_width: 0.375, rabbet_depth: 0.5, blade_width: 0.125,
             include_mat: true, unit_mm: false,
             frame_style: FrameStyle::Rabbet, float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         });
     }
 
@@ -1211,6 +1259,7 @@ mod tests {
             rabbet_width: 0.375, rabbet_depth: 1.0, blade_width: 0.125,
             include_mat: false, unit_mm: true,
             frame_style: FrameStyle::SightSize, float_reveal: 0.25,
+            mat_bottom_weight: 0.0,
         };
         let d = decode_shareable_url(&format!("?d={V2_39}")).unwrap();
         assert_params(&d, &expected);
@@ -1238,11 +1287,11 @@ mod tests {
             artwork_thickness: 0.008,
             backing_thickness: 0.125,
             assembly_margin: 0.0625,
-            mat_bottom_weight: 0.0,
             symmetrical_mat: false,
             no_artwork_margin: false,
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         }
     }
 
@@ -1260,6 +1309,7 @@ mod tests {
             rabbet_width: 0.3125, rabbet_depth: 0.5, blade_width: 0.09375,
             include_mat: true, unit_mm: true,
             frame_style: FrameStyle::Rabbet, float_reveal: 0.0,
+            mat_bottom_weight: 0.0,
         });
 
         // Sight-size never uses a mat: the flag is off and the inactive
