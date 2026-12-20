@@ -426,12 +426,27 @@
             <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bench-title">
                 <div class="bench-heading">
                     <h3 id="bench-title">Workbench</h3>
-                    <span id="bench-progress" role="status"></span>
                     <button type="button" id="bench-close">Done</button>
+                    <button type="button" id="bench-undo" disabled>
+                        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M9 5L3 11l6 6M4 11h11a6 6 0 0 1 6 6v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Undo
+                    </button>
                 </div>
-                <div id="bench-rows"></div>
-                <p class="modal-description">Checks stay in this tab until you change the design or reload.</p>
-                <button class="secondary" id="bench-clear" type="button">Clear checks</button>
+                <div class="bench-content">
+                    <div class="bench-status">
+                        <div>
+                            <p id="bench-progress" role="status" aria-atomic="true"></p>
+                            <div class="bench-track"><span id="bench-track-fill"></span></div>
+                            <small id="bench-description"></small>
+                        </div>
+                    </div>
+                    <div id="bench-rows"></div>
+                    <div class="bench-foot">
+                        <span id="bench-total"></span>
+                        <button type="button" id="bench-clear">Clear checks</button>
+                    </div>
+                    <p class="modal-description">Tap once per cut. Tap a completed row to undo one. Checks stay in this tab until you change the design or reload.</p>
+                </div>
             </div>
         </div>
 
@@ -2321,7 +2336,10 @@
             document, formatDisplay, openDialog, closeDialog,
             isMetric: () => currentUnit === 'mm',
         };
-        const updateBenchJob = attachWorkbench(workshopUI);
+        const updateBenchJob = attachWorkbench({
+            ...workshopUI,
+            woodName: () => document.getElementById('wood-species').selectedOptions[0]?.textContent,
+        });
         attachFit({
             ...workshopUI, DimensionInput, mmToInches,
             getDesign: () => currentDesign || invalidDesign,

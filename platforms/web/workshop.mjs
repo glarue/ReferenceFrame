@@ -12,18 +12,24 @@ export function borderRows(d) {
     return [['T/B', d.matVisibleTop, top], ['L/R', d.matWidthSides, sides]];
 }
 
-// A workbench is local to the current physical job. Display units,
-// warnings and appearance can change without invalidating a cut.
+// Compare exact long-point lengths before any rounding for display.
 export function benchPlan(d) {
-    const rows = [
-        ['Top', d.horizontalPiece.outside_length],
-        ['Bottom', d.horizontalPiece.outside_length],
-        ['Left', d.verticalPiece.outside_length],
-        ['Right', d.verticalPiece.outside_length],
-    ];
-    if (d.glazingThickness > 0) rows.push(['Glazing', d.fitted]);
-    if (d.backingThickness > 0) rows.push(['Backing', d.fitted]);
-    if (d.hasMat) rows.push(['Mat exterior', d.fitted], ['Mat window', d.matOpening]);
+    const h = d.horizontalPiece.outside_length;
+    const v = d.verticalPiece.outside_length;
+    const rows = h === v
+        ? [{ id: 'square', name: 'All rails', size: h, qty: 4 }]
+        : [{ id: 'horizontal', name: 'Top & bottom', size: h, qty: 2 },
+           { id: 'vertical', name: 'Left & right', size: v, qty: 2 }];
+    if (d.glazingThickness > 0) {
+        rows.push({ id: 'glazing', name: 'Glazing', size: d.fitted, qty: 1, thickness: d.glazingThickness });
+    }
+    if (d.backingThickness > 0) {
+        rows.push({ id: 'backing', name: 'Backing', size: d.fitted, qty: 1, thickness: d.backingThickness });
+    }
+    if (d.hasMat) {
+        rows.push({ id: 'matOuter', name: 'Mat outer', size: d.fitted, qty: 1, thickness: d.matboardThickness });
+        rows.push({ id: 'matWindow', name: 'Mat window', size: d.matOpening, qty: 1 });
+    }
     return rows;
 }
 
@@ -33,78 +39,160 @@ function benchKey(d) {
     return JSON.stringify(measurements);
 }
 
-export function attachWorkbench({ document, formatDisplay, openDialog, closeDialog, isMetric }) {
-    let benchJob = null;
-    let currentSummary = null;
-    const benchChecks = new Set();
-    const benchOpen = document.getElementById('open-bench');
-    const benchRows = document.getElementById('bench-rows');
-    const benchClear = document.getElementById('bench-clear');
-
-    function updateBenchJob(summary) {
-        currentSummary = summary;
-        const next = benchKey(summary);
-        if (benchJob !== next) benchChecks.clear();
-        benchJob = next;
-        benchOpen.disabled = !summary;
+// Each tap records one cut, or takes one back from a completed set. A clear
+// gets the same single undo step, even when it affects several rows.
+export class BenchProgress {
+    constructor(rows) {
+        this.rows = rows;
+        this.total = rows.reduce((n, row) => n + row.qty, 0);
+        this.counts = rows.map(() => 0);
+        this.history = [];
     }
 
-    function updateBenchProgress() {
-        document.getElementById('bench-progress').textContent =
-            `${benchChecks.size} of ${benchPlan(currentSummary).length} cut`;
-        benchClear.disabled = !benchChecks.size;
+    get completed() { return this.counts.reduce((n, count) => n + count, 0); }
+    get canUndo() { return this.history.length > 0; }
+
+    remember() {
+        this.history.push(this.counts.slice());
+        if (this.history.length > 40) this.history.shift();
+    }
+
+    tap(index) {
+        this.remember();
+        this.counts[index] += this.counts[index] === this.rows[index].qty ? -1 : 1;
+    }
+
+    clear() {
+        if (!this.completed) return;
+        this.remember();
+        this.counts.fill(0);
+    }
+
+    undo() {
+        if (this.canUndo) this.counts = this.history.pop();
+    }
+}
+
+export function attachWorkbench({ document, formatDisplay, openDialog, closeDialog, isMetric, woodName }) {
+    const field = id => document.getElementById(id);
+    const open = field('open-bench');
+    const rows = field('bench-rows');
+    const clear = field('bench-clear');
+    const undo = field('bench-undo');
+    const close = field('bench-close');
+    let job = null;
+    let summary = null;
+    let progress = null;
+    let rowViews = [];
+
+    function updateBenchJob(next) {
+        const key = benchKey(next);
+        if (job !== key) {
+            job = key;
+            progress = next ? new BenchProgress(benchPlan(next)) : null;
+        }
+        summary = next;
+        open.disabled = !next;
+    }
+
+    function node(tag, className, text = '') {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        return element;
+    }
+
+    function refresh() {
+        const { completed, total } = progress;
+        field('bench-progress').textContent = completed === total
+            ? `All ${total} cuts done` : `${completed} of ${total} cuts done`;
+        field('bench-track-fill').style.width = `${100 * completed / total}%`;
+        rowViews.forEach((update, index) => update(progress.counts[index]));
+        const active = document.activeElement;
+        clear.disabled = completed === 0;
+        undo.disabled = !progress.canUndo;
+        if ((active === clear || active === undo) && active.disabled) {
+            (active === clear && progress.canUndo ? undo : close).focus();
+        }
+    }
+
+    function group(name, measure) {
+        const header = node('div', 'bench-group');
+        header.append(node('h4', '', name), node('span', '', measure));
+        rows.append(header);
+    }
+
+    function makeRow({ id, name, size, qty, thickness }, index, fmt) {
+        const row = node('button', 'bench-row');
+        row.type = 'button';
+        row.dataset.part = id;
+        const details = node('span', 'bench-details');
+        const label = node('span', 'bench-name', name);
+        if (qty > 1) label.append(node('span', 'bench-qty', `×${qty}`));
+        const value = Array.isArray(size) ? size.map(fmt).join(' × ') : fmt(size);
+        const hint = node('span', 'bench-hint');
+        details.append(label, node('strong', 'bench-measure', value), hint);
+        const check = node('span', 'bench-check');
+        check.setAttribute('aria-hidden', 'true');
+        // CSS places these in row-major order. A pair fills top then bottom
+        // for horizontal rails, and left then right for vertical rails.
+        const segments = Array.from({ length: qty }, () => node('span', ''));
+        check.append(...segments);
+        row.append(details, check);
+        rows.append(row);
+        row.addEventListener('click', () => {
+            progress.tap(index);
+            refresh();
+        });
+        return count => {
+            const full = count === qty;
+            row.dataset.progress = full ? 'complete' : count ? 'partial' : 'empty';
+            segments.forEach((segment, i) => segment.className = i < count ? 'filled' : '');
+            const status = `${count} of ${qty} cut`;
+            if (qty > 1) hint.textContent = status;
+            else if (id === 'matWindow') hint.textContent = summary.matBottomWeight
+                ? `Raised ${fmt(summary.matBottomWeight)}` : 'Centered';
+            else hint.textContent = `${fmt(thickness)} thick`;
+            const action = full ? 'Undo one cut' : 'Mark one cut';
+            const info = qty === 1 ? hint.textContent + ', ' : '';
+            row.setAttribute('aria-label', `${name}, ${value}, ${info}${status}. ${action}`);
+        };
     }
 
     function renderBench() {
         const metric = isMetric();
         const fmt = value => formatDisplay(value, metric);
-        const rows = benchPlan(currentSummary);
-        benchRows.replaceChildren();
-        let previousGroup;
-        for (const [part, dimensions] of rows) {
-            const group = Array.isArray(dimensions)
-                ? 'Cut to fit · height × width' : 'Miters · long point to long point';
-            if (group !== previousGroup) {
-                const heading = document.createElement('h4');
-                heading.textContent = group;
-                benchRows.append(heading);
-                previousGroup = group;
+        field('bench-description').textContent =
+            [woodName(), summary.artwork.map(fmt).join(' × ') + ' art'].filter(Boolean).join(' · ');
+        field('bench-total').textContent = 'Total wood · ' + fmt(summary.totalWood);
+        rows.replaceChildren();
+        group('Frame rails', 'Long point to long point');
+        let panels = false;
+        rowViews = progress.rows.map((item, i) => {
+            if (!panels && item.qty === 1) {
+                group(summary.hasMat ? 'Panels & mat' : 'Panels', 'Height × width');
+                panels = true;
             }
-            const label = document.createElement('label');
-            const box = document.createElement('input');
-            box.type = 'checkbox';
-            box.checked = benchChecks.has(part);
-            box.addEventListener('change', () => {
-                if (box.checked) benchChecks.add(part);
-                else benchChecks.delete(part);
-                updateBenchProgress();
-            });
-            const value = document.createElement('strong');
-            value.textContent = Array.isArray(dimensions)
-                ? dimensions.map(fmt).join(' × ') : fmt(dimensions);
-            label.append(box, part, value);
-            benchRows.append(label);
+            return makeRow(item, i, fmt);
+        });
+        if (summary.matCuts) {
+            const { top, bottom, sides } = summary.matCuts;
+            const note = node('p', 'bench-offsets');
+            note.append(node('strong', '', 'Window from cut edges'),
+                `Top ${fmt(top)} · Bottom ${fmt(bottom)} · Sides ${fmt(sides)}`);
+            rows.append(note);
         }
-        if (currentSummary.matCuts) {
-            const { top, bottom, sides } = currentSummary.matCuts;
-            const note = document.createElement('p');
-            note.textContent = `Window from cut edge · Top ${fmt(top)} · Bottom ${fmt(bottom)} · Sides ${fmt(sides)}`;
-            benchRows.append(note);
-        }
-        updateBenchProgress();
+        refresh();
     }
 
-    benchOpen.addEventListener('click', () => {
-        if (!currentSummary) return;
+    open.addEventListener('click', () => {
+        if (!summary) return;
         renderBench();
         openDialog('bench-modal');
     });
-    document.getElementById('bench-close').addEventListener('click', () => closeDialog('bench-modal'));
-    benchClear.addEventListener('click', () => {
-        benchChecks.clear();
-        renderBench();
-        benchRows.querySelector('input').focus();
-    });
+    close.addEventListener('click', () => closeDialog('bench-modal'));
+    clear.addEventListener('click', () => { progress.clear(); refresh(); });
+    undo.addEventListener('click', () => { progress.undo(); refresh(); });
     return updateBenchJob;
 }
 

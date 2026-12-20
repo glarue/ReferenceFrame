@@ -5,42 +5,112 @@ import { attachWorkbench, benchPlan } from './workshop.mjs';
 const job = {
     horizontalPiece: { outside_length: 17.25 }, verticalPiece: { outside_length: 13.25 },
     glazingThickness: .125, backingThickness: .125, fitted: [12.375, 16.375],
-    matOpening: [7.75, 11.75], hasMat: true,
+    matOpening: [7.75, 11.75], hasMat: true, matboardThickness: .0625,
+    matCuts: { top: 2, bottom: 2.625, sides: 2.3125 }, matBottomWeight: .3125,
+    totalWood: 64, artwork: [8, 12],
 };
-test('individual miter checks, optional parts and session invalidation', () => {
+const square = { ...job, verticalPiece: job.horizontalPiece };
+
+function setup(options = {}) {
     const elements = {};
-    const field = id => elements[id] ??= {
+    const createElement = tag => ({
+        tag, children: [], dataset: {}, style: {},
         addEventListener(kind, listener) { this[kind] = listener; },
         append(...children) { this.children.push(...children); },
-        replaceChildren() { this.children = []; },
-    };
-    const updateBenchJob = attachWorkbench({
-        document: {
-            getElementById: field,
-            createElement: () => ({ ...field('template'), children: [] }),
-        },
-        isMetric: () => false, formatDisplay: String, openDialog() {},
+        replaceChildren(...children) { this.children = children; },
+        setAttribute(name, value) { this[name] = value; },
+        focus() { document.activeElement = this; },
     });
-    const button = field('open-bench');
-    const rows = Array.from(benchPlan(job));
-    assert.deepEqual(rows.map(([label]) => label),
-        ['Top', 'Bottom', 'Left', 'Right', 'Glazing', 'Backing', 'Mat exterior', 'Mat window']);
-    assert.equal(rows.at(-1)[1], job.matOpening);
-    assert.equal(rows[4][1], job.fitted);
-    const bare = { ...job, hasMat: false, glazingThickness: 0 };
-    assert.deepEqual(Array.from(benchPlan(bare), row => row[0]), ['Top', 'Bottom', 'Left', 'Right', 'Backing']);
-    updateBenchJob(job);
-    button.click();
-    const box = field('bench-rows').children[1].children[0];
-    box.checked = true;
-    box.change();
-    updateBenchJob({ ...job, validation: { issues: [] } });
-    button.click();
-    assert.equal(field('bench-progress').textContent, '1 of 8 cut');
-    updateBenchJob({ ...job, fitted: [12.374, 16.375] });
-    button.click();
-    assert.equal(field('bench-progress').textContent, '0 of 8 cut');
-    assert.ok(!button.disabled);
-    updateBenchJob(null);
-    assert.ok(button.disabled);
+    const field = id => elements[id] ??= createElement(id);
+    const document = { getElementById: field, createElement };
+    const update = attachWorkbench({
+        document, isMetric: () => false, formatDisplay: String, woodName: () => 'Oak',
+        openDialog() {}, closeDialog() {}, ...options,
+    });
+    const row = id => field('bench-rows').children.find(node => node.dataset.part === id);
+    const open = summary => { update(summary); field('open-bench').click(); };
+    return { open, update, field, row, document };
+}
+
+test('combine rails only when unrounded long points match, omit absent panels', () => {
+    const rows = benchPlan(job);
+    assert.deepEqual(rows.map(r => [r.name, r.qty]), [
+        ['Top & bottom', 2], ['Left & right', 2], ['Glazing', 1], ['Backing', 1],
+        ['Mat outer', 1], ['Mat window', 1],
+    ]);
+    assert.equal(rows.at(-1).size, job.matOpening);
+    assert.equal(rows[2].size, job.fitted);
+    const bare = { ...square, hasMat: false, glazingThickness: 0, backingThickness: 0 };
+    assert.deepEqual(benchPlan(bare), [{ id: 'square', name: 'All rails', size: 17.25, qty: 4 }]);
+    assert.equal(benchPlan({ ...bare, verticalPiece: { outside_length: 17.25 + 1e-10 } }).length, 2);
+});
+
+test('each button tap advances one cut or takes back one when full', () => {
+    const { open, row, field } = setup();
+    open(job);
+    for (const id of ['horizontal', 'vertical']) {
+        const button = row(id);
+        assert.equal(button.tag, 'button');
+        button.click();
+        assert.equal(button.dataset.progress, 'partial');
+        assert.deepEqual(button.children.at(-1).children.map(n => n.className), ['filled', '']);
+        assert.match(button['aria-label'], /1 of 2 cut. Mark one/);
+        button.click();
+        assert.equal(button.dataset.progress, 'complete');
+        assert.match(button['aria-label'], /2 of 2 cut. Undo one/);
+        button.click();
+        assert.equal(button.dataset.progress, 'partial');
+    }
+    row('matWindow').click();
+    assert.equal(field('bench-progress').textContent, '3 of 8 cuts done');
+    assert.equal(field('bench-track-fill').style.width, '37.5%');
+    assert.equal(field('bench-rows').children.at(-1).children.at(-1), 'Top 2 · Bottom 2.625 · Sides 2.3125');
+    row('matWindow').click();
+    assert.equal(row('matWindow').dataset.progress, 'empty');
+});
+
+test('square fills four segments in order, undo restores a clear and the previous cut', () => {
+    const { open, row, field, document } = setup();
+    open(square);
+    const rails = row('square');
+    for (let n = 1; n <= 4; n++) {
+        rails.click();
+        assert.deepEqual(rails.children.at(-1).children.map(node => node.className),
+            [1, 2, 3, 4].map(i => i <= n ? 'filled' : ''));
+    }
+    for (const id of ['glazing', 'backing', 'matOuter', 'matWindow']) row(id).click();
+    const progress = field('bench-progress');
+    assert.equal(progress.textContent, 'All 8 cuts done');
+    const clear = field('bench-clear');
+    const undo = field('bench-undo');
+    clear.focus();
+    clear.click();
+    assert.ok(clear.disabled);
+    assert.equal(document.activeElement, undo);
+    assert.equal(progress.textContent, '0 of 8 cuts done');
+    undo.click();
+    assert.equal(progress.textContent, 'All 8 cuts done');
+    undo.click();
+    assert.equal(row('matWindow').dataset.progress, 'empty');
+    for (let n = 0; n < 7; n++) undo.click();
+    assert.ok(undo.disabled);
+    assert.equal(document.activeElement, field('bench-close'));
+});
+
+test('retain checks and history on reopen and revalidation, reset on design change or invalidation', () => {
+    const { open, row, field, update } = setup();
+    open(job);
+    row('horizontal').click();
+    field('bench-close').click();
+    open({ ...job, validation: { issues: [] } });
+    assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
+    assert.ok(!field('bench-undo').disabled);
+    open({ ...job, fitted: [12.374, 16.375] });
+    assert.equal(field('bench-progress').textContent, '0 of 8 cuts done');
+    assert.ok(field('bench-undo').disabled);
+    row('glazing').click();
+    update(null);
+    assert.ok(field('open-bench').disabled);
+    open(job);
+    assert.equal(field('bench-progress').textContent, '0 of 8 cuts done');
 });
