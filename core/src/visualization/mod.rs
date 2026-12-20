@@ -22,6 +22,7 @@ mod plan_svg;
 mod svg;
 mod wood;
 mod presentation;
+mod workbench;
 // Layout snapshot harness (file I/O against core/tests/snapshots) — unit-test only.
 #[cfg(test)]
 mod snapshot;
@@ -34,6 +35,7 @@ pub use presentation::{
     generate_presentation, preview_photo_layout, FitMode, PhotoFit, PhotoLayout, PresentationOptions, PresentationPhoto,
     PresentationResult, FLAT_FRAME_COLOR, MAX_ZOOM,
 };
+pub use workbench::workbench_art_json;
 pub use wood::{
     board_svg, corner_face_svg, frame_face_svg, seed_for, wood_appearance, wood_looks, wood_swatch_svg, DepthCues,
     FaceDepths, Figure, FrameFace, FrameFaceSvg, GrainStats, LineMode, WoodAppearance, WoodLod, WoodPalette, WoodParams,

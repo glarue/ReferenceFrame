@@ -94,6 +94,23 @@ pub struct WoodRender {
 }
 
 impl WoodRender {
+    /// A loose miter for the Workbench, in local coordinates. Keep the grain
+    /// scale fixed so even very long mouldings have visible grain at icon size.
+    pub(super) fn thumbnail_rail(&self, out: &mut String, side: usize, len: f64, fw: f64) {
+        let piece = Piece { side, origin: (0., 0.), u: (1., 0.), v: (0., 1.), len, fw };
+        let clip = [(0., 0.), (len, 0.), (len - fw, fw), (fw, fw)];
+        let appearance = self.appearance();
+        let face = FrameFace {
+            appearance: &appearance, x: 0., y: 0., width: len, height: fw,
+            frame_width: fw, px_per_in: 14., seed: self.seed(), lod: WoodLod::Grain,
+            depth: DepthCues::None, depths: FaceDepths { frame_material_depth: 0., rabbet_depth: 0., glazing_thickness: 0. },
+            id_prefix: "rail-",
+        };
+        piece.draw(out, &mut GrainStats::default(), &face, &clip);
+        let _ = write!(out, r##"<path d="{}" stroke="#422810" stroke-opacity=".65" stroke-width=".9" fill="none"/><path d="M1 0.7H{}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>"##,
+            poly_d(&clip, true), num(len - 1.));
+    }
+
     /// The species look in this tone, varied when reshuffled.
     pub fn appearance(&self) -> Cow<'static, WoodAppearance> {
         wood_appearance(&self.species, self.variant.as_deref()).styled(self.tone, (self.reshuffle != 0).then(|| self.seed()))
