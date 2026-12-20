@@ -114,3 +114,42 @@ test('retain checks and history on reopen and revalidation, reset on design chan
     open(job);
     assert.equal(field('bench-progress').textContent, '0 of 8 cuts done');
 });
+
+test('render isolated artwork only on open, with an assembled frame in the header', () => {
+    let calls = 0;
+    const keys = ['frame', 'horizontal', 'vertical', 'square', 'glazing', 'backing', 'matOuter', 'matWindow'];
+    const art = Object.fromEntries(keys.map(id => [id, '<svg id="' + id + '" fill="#121314"/>']));
+    const { field, update, row, open } = setup({ getArt() { calls++; return art; } });
+    update(job);
+    assert.equal(calls, 0);
+    open(job);
+    for (const key of keys) {
+        if (key === 'square') continue;
+        const img = (key === 'frame' ? field('bench-frame') : row(key)).children[0];
+        assert.equal(img.tag, 'img');
+        assert.equal(img.alt, '');
+        assert.equal(img.src, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art[key]));
+    }
+    row('horizontal').click();
+    field('bench-undo').click();
+    assert.equal(calls, 1);
+    open(square);
+    assert.equal(calls, 2);
+    assert.ok(row('square').children[0].src.endsWith(encodeURIComponent(art.square)));
+    assert.equal(field('bench-frame').children.length, 1);
+});
+
+test('art failures never block cuts or leave stale thumbnails on a new job', () => {
+    let available = true;
+    const { field, row, open } = setup({ getArt() {
+        if (!available) throw Error('No renderer');
+        return { frame: '<svg/>', horizontal: '<svg/>' };
+    } });
+    open(job);
+    assert.equal(field('bench-frame').children.length, 1);
+    available = false;
+    open(square);
+    assert.equal(field('bench-frame').children.length, 0);
+    row('square').click();
+    assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
+});

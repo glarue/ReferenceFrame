@@ -73,7 +73,7 @@ export class BenchProgress {
     }
 }
 
-export function attachWorkbench({ document, formatDisplay, openDialog, closeDialog, isMetric, woodName }) {
+export function attachWorkbench({ document, formatDisplay, openDialog, closeDialog, isMetric, woodName, getArt }) {
     const field = id => document.getElementById(id);
     const open = field('open-bench');
     const rows = field('bench-rows');
@@ -122,10 +122,20 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
         rows.append(header);
     }
 
-    function makeRow({ id, name, size, qty, thickness }, index, fmt) {
+    function illustrate(container, svg) {
+        if (typeof svg !== 'string' || !svg.includes('<svg')) return;
+        const img = node('img', 'bench-art');
+        img.alt = '';
+        img.addEventListener('error', () => img.remove());
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        container.append(img);
+    }
+
+    function makeRow({ id, name, size, qty, thickness }, index, fmt, art) {
         const row = node('button', 'bench-row');
         row.type = 'button';
         row.dataset.part = id;
+        illustrate(row, art?.[id]);
         const details = node('span', 'bench-details');
         const label = node('span', 'bench-name', name);
         if (qty > 1) label.append(node('span', 'bench-qty', `×${qty}`));
@@ -160,6 +170,13 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
     }
 
     function renderBench() {
+        // Generate illustrations once on open. Older cached WASM may lack
+        // the renderer, but the cut list remains usable without any images.
+        let art;
+        try { art = getArt?.(); } catch { /* illustrations are optional */ }
+        const frame = field('bench-frame');
+        frame.replaceChildren();
+        illustrate(frame, art?.frame);
         const metric = isMetric();
         const fmt = value => formatDisplay(value, metric);
         field('bench-description').textContent =
@@ -173,7 +190,7 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
                 group(summary.hasMat ? 'Panels & mat' : 'Panels', 'Height × width');
                 panels = true;
             }
-            return makeRow(item, i, fmt);
+            return makeRow(item, i, fmt, art);
         });
         if (summary.matCuts) {
             const { top, bottom, sides } = summary.matCuts;
