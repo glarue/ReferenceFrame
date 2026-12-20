@@ -67,6 +67,16 @@ impl WasmFrameDesign {
         self.inner.mat_width_top_bottom = value;
     }
 
+    #[wasm_bindgen(getter, js_name = "matBottomWeight")]
+    pub fn mat_bottom_weight(&self) -> f64 {
+        self.inner.mat_bottom_weight
+    }
+
+    #[wasm_bindgen(setter, js_name = "matBottomWeight")]
+    pub fn set_mat_bottom_weight(&mut self, value: f64) {
+        self.inner.mat_bottom_weight = value;
+    }
+
     #[wasm_bindgen(getter, js_name = "matWidthSides")]
     pub fn mat_width_sides(&self) -> f64 {
         self.inner.mat_width_sides

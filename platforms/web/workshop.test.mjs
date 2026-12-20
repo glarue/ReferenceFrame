@@ -16,6 +16,8 @@ for (const c of JSON.parse(read('../../core/tests/workshop_cases.json'))) {
                 assert.equal(data.hasMat, c.hasMat);
                 assert.equal(data.validation.issues.some(i => i.severity === 'Error'), c.error);
                 const link = JSON.parse(decodeSharePayload(generateSharePayload(design, 1/8, mm)));
+                assert.equal(link.mat_bottom_weight, c.design.mat_bottom_weight ?? 0);
+                assert.equal(data.matBottomWeight, link.mat_bottom_weight);
                 assert.equal(link.unit_mm, mm);
                 assert.equal(link.include_mat, c.hasMat);
                 assert.equal(link.assembly_margin, data.assemblyMargin);
