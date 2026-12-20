@@ -259,23 +259,23 @@ impl FrameDesign {
 
     /// Generate cut list with dimensions for each frame piece
     pub fn get_cut_list(&self) -> CutList {
-        let (inside_height, inside_width) = self.get_frame_inside_dimensions();
-        let (outside_height, outside_width) = self.get_frame_outside_dimensions();
-
+        let (horizontal, vertical) = self.miter_pairs();
         CutList {
-            horizontal_pieces: vec![FramePiece {
-                quantity: 2,
-                inside_length: inside_width,
-                outside_length: outside_width,
-                width: self.frame_material_width,
-            }],
-            vertical_pieces: vec![FramePiece {
-                quantity: 2,
-                inside_length: inside_height,
-                outside_length: outside_height,
-                width: self.frame_material_width,
-            }],
+            horizontal_pieces: vec![horizontal],
+            vertical_pieces: vec![vertical],
         }
+    }
+
+    pub(crate) fn miter_pairs(&self) -> (FramePiece, FramePiece) {
+        let (inside_h, inside_w) = self.get_frame_inside_dimensions();
+        let (outside_h, outside_w) = self.get_frame_outside_dimensions();
+        let pair = |inside_length, outside_length| FramePiece {
+            quantity: 2,
+            inside_length,
+            outside_length,
+            width: self.frame_material_width,
+        };
+        (pair(inside_w, outside_w), pair(inside_h, outside_h))
     }
 
     /// Create an interpolated design between two designs for animation.

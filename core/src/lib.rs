@@ -13,6 +13,7 @@ pub mod presets;
 pub mod version;
 pub mod conversions;
 pub mod frame;
+pub mod workshop;
 pub mod aspect_ratio;
 pub mod shareable_url;
 pub mod visualization;
