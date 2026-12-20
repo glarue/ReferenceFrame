@@ -20,7 +20,10 @@ A picture-frame design calculator for woodworkers, built on a shared Rust core.
   - float frames are planned (`FLOAT_FRAME_PLAN.md`)
 - **Mats** support separate horizontal and vertical borders and configurable overlap. Bottom weighting shifts the window up without changing the outer size.
 - **Fit an existing frame** previews borders from a visible opening or outside measurements. Enter the moulding width first when measuring the outside.
-- **Workbench** tracks individual cuts in large type. Changing the cut plan clears the checks. Undo and redo keep up to 40 design edits in the current session.
+- **Workbench** groups matching rails in pairs or all four for a square frame. Tap anywhere on a row once per cut. A half-filled box shows the first rail in a pair, and a four-part grid tracks square frames. Each panel and mat cut has its own check.
+  - Tap a completed row to take back one cut. Undo reverses the last action, including clearing all checks.
+  - Changing the cut plan clears progress. The illustrations show orientation and materials. Use the printed measurements for cuts.
+- **Design edits** support undo and redo for up to 40 changes in the current session.
 - **Assembly clearance:** "cut to fit" sizes for glazing, backing, and the mat's outer edge.
 - **Joinery and hanging:**
   - spline (corner key) slot planning
