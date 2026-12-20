@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import init, { mat_cut_plans, DimensionInput, mmToInches } from './pkg/referenceframe_wasm.js';
+import { measurementParser } from './workshop.mjs';
 import { attachMatPlanner, guideLayout, stockDiagram } from './mat-planner.mjs';
+
+await init({ module_or_path: readFileSync(new URL('pkg/referenceframe_wasm_bg.wasm', import.meta.url)) });
 
 const design = {
     hasMat: true, fitted: [10, 14], matOpening: [6, 8],
@@ -32,7 +37,7 @@ function setup(solve) {
     const update = attachMatPlanner({
         document, solve, isMetric: () => metric,
         formatDisplay: (n, mm) => mm ? Math.round(n * 25.4) + ' mm' : n + '″',
-        measuredInches: (text, mm) => mm ? Number(text) / 25.4 : Number(text),
+        measuredInches: measurementParser(DimensionInput, mmToInches),
     });
     update(design, true);
     get('plan-mat').click();
@@ -139,4 +144,23 @@ test('metric input, priorities and cutter limits reach the solver and errors cle
     get('stock-limit').value = 'x';
     get('stock-fields').input();
     assert.match(get('stock-status').textContent, /millimetres/);
+});
+
+test('fractional stock passes through the Rust parser and planner without rounding', () => {
+    const { get } = setup(request => JSON.parse(mat_cut_plans(JSON.stringify(request))));
+    get('stock-height').value = '10';
+    get('stock-width').value = '14 1/2';
+    get('stock-limit').value = '10';
+    get('stock-fields').input();
+    assert.equal(get('stock-status').textContent, '');
+    assert.equal(get('stock-options').children.length, 1);
+    const steps = get('stock-details').children[1].children;
+    assert.equal(steps[0].textContent, 'Vertical only · 10″ × 14″');
+    assert.equal(steps[1].children[2].textContent, 'Save 10″ × 0.5″ from the right');
+    get('stock-limit').value = '9 15/16';
+    get('stock-fields').input();
+    assert.match(get('stock-status').textContent, /maximum pass/);
+    get('stock-width').value = '14';
+    get('stock-fields').input();
+    assert.match(get('stock-details').children[1].children[0].textContent, /^Already sized/);
 });
