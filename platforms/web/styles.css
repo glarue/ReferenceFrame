@@ -2041,7 +2041,7 @@ button:active {
     transform: translateY(-2px) rotate(45deg);
 }
 
-.bench-offsets, #bench-modal .modal-description, .bench-foot {
+.bench-offsets, .bench-foot {
     color: var(--bench-muted);
     font-size: 14px;
     line-height: 1.45;
@@ -2049,9 +2049,8 @@ button:active {
 
 .bench-offsets { color: var(--bench-cut); margin: 14px 17px 6px; }
 .bench-offsets strong { display: block; color: var(--rf-text); }
-.bench-foot { flex-wrap: wrap; }
+.bench-foot { flex-wrap: wrap; padding-block: 6px 12px; }
 #bench-clear { color: var(--rf-text); font-weight: 600; }
-#bench-modal .modal-description { margin: 4px 17px 16px; font-size: 13px; }
 
 /* Mat planning is a second screen within the Workbench focus trap. */
 #bench-modal .modal[hidden] { display: none; }
