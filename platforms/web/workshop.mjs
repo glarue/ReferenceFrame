@@ -206,6 +206,7 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
         if (!summary) return;
         renderBench();
         openDialog('bench-modal');
+        field('bench-content').scrollTop = 0;
     });
     close.addEventListener('click', () => closeDialog('bench-modal'));
     clear.addEventListener('click', () => { progress.clear(); refresh(); });

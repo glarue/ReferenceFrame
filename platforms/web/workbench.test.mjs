@@ -153,3 +153,13 @@ test('art failures never block cuts or leave stale thumbnails on a new job', () 
     row('square').click();
     assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
 });
+
+test('reopening starts at the progress and rails even after scrolling to clear', () => {
+    const { open, field, row } = setup();
+    open(job);
+    row('horizontal').click();
+    field('bench-content').scrollTop = 480;
+    open(job);
+    assert.equal(field('bench-content').scrollTop, 0);
+    assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
+});
