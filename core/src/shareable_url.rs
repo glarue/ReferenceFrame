@@ -152,7 +152,7 @@ impl std::fmt::Display for DecodeError {
         match self {
             DecodeError::InvalidUrl => write!(f, "Invalid URL format"),
             DecodeError::InvalidBase64 => write!(f, "Invalid base64 encoding"),
-            DecodeError::TruncatedData => write!(f, "Truncated data (expected 28, 30, 37, or 39 bytes)"),
+            DecodeError::TruncatedData => write!(f, "Truncated data (expected 28, 30, 37, 39, or 42 bytes)"),
             DecodeError::UnsupportedVersion(v) => {
                 write!(f, "Unsupported format version {} (decoder supports version {})", v, FORMAT_VERSION)
             }
@@ -266,9 +266,9 @@ fn frame_style_from_bits(bits: u8) -> FrameStyle {
 ///     1 × uint16: float_reveal
 /// Version 3 adds the nonzero mat shift as a uint24 (42 bytes total).
 ///
-/// The first 30 bytes are byte-identical to the v0 layout (so v0 URLs are a
-/// prefix); v1 appends 7 bytes after the flags byte, v2 appends 2 more. All
-/// values are stored in inches; out-of-range values are clamped, not wrapped.
+/// The first 30 bytes retain the v0 layout, with version bits in the flags.
+/// Versions 1, 2 and 3 append 7, 2 and 3 bytes respectively.
+/// Measurements use inches and clamp at the representable limits.
 pub fn generate_shareable_url(params: &ShareableParams) -> String {
     // Keep centered designs readable on older clients and their QR codes stable.
     let weighted = params.include_mat && params.mat_bottom_weight > 0.0;
@@ -372,7 +372,7 @@ pub fn decode_payload(b64: &str) -> Result<ShareableParams, DecodeError> {
                 (rw, rd, bw, mat_width, DEFAULT_MAT_OVERLAP, DEFAULT_ASSEMBLY_MARGIN)
             }
             _ => {
-                // v1/v2: appended mat_width_sides (uint24) + mat_overlap +
+                // v1 through v3: appended mat_width_sides (uint24) + mat_overlap +
                 // assembly_margin (uint16), after the flags byte at index 29
                 // (v2's trailing float_reveal is read below).
                 let rw = unpack_uint16(&bytes[23..25]);
@@ -620,7 +620,7 @@ mod tests {
 
     #[test]
     fn test_decode_valid_base64_29_bytes() {
-        // 29 bytes — not a valid payload length (valid: 28, 30, 37, 39)
+        // 29 bytes — not a valid payload length (valid: 28, 30, 37, 39, 42)
         let b64 = URL_SAFE_NO_PAD.encode(&[0u8; 29]);
         let url = format!("https://example.com/?d={}", b64);
         let result = decode_shareable_url(&url);
@@ -992,8 +992,7 @@ mod tests {
         };
 
         let encoded = generate_shareable_url(&params);
-        // The encoder always writes the current format (v2 = 39 bytes); the v1
-        // fields still round-trip.
+        // Centered designs still use v2 and retain the v1 fields.
         assert_eq!(URL_SAFE_NO_PAD.decode(&encoded).unwrap().len(), V2_LEN);
 
         let decoded = decode_shareable_url(&format!("?d={}", encoded)).unwrap();
