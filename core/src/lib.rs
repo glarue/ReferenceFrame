@@ -14,6 +14,7 @@ pub mod version;
 pub mod conversions;
 pub mod frame;
 pub mod workshop;
+pub mod mat_planner;
 pub mod aspect_ratio;
 pub mod shareable_url;
 pub mod visualization;
