@@ -74,7 +74,7 @@ export class BenchProgress {
     }
 }
 
-export function attachWorkbench({ document, formatDisplay, openDialog, closeDialog, isMetric, woodName, getArt }) {
+export function attachWorkbench({ document, formatDisplay, openDialog, closeDialog, isMetric, woodName, getArt, updatePlanner }) {
     const field = id => document.getElementById(id);
     const open = field('open-bench');
     const rows = field('bench-rows');
@@ -88,6 +88,7 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
 
     function updateBenchJob(next) {
         const key = benchKey(next);
+        updatePlanner?.(next, job !== key);
         if (job !== key) {
             job = key;
             progress = next ? new BenchProgress(benchPlan(next)) : null;

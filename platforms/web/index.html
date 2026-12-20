@@ -423,7 +423,7 @@
         </footer>
 
         <div class="modal-overlay" id="bench-modal">
-            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bench-title">
+            <div class="modal" id="bench-main" role="dialog" aria-modal="true" aria-labelledby="bench-title">
                 <div class="bench-heading">
                     <h3 id="bench-title">Workbench</h3>
                     <button type="button" id="bench-close">Done</button>
@@ -441,12 +441,58 @@
                             <small id="bench-description"></small>
                         </div>
                     </div>
+                    <button id="plan-mat" type="button" hidden>
+                        Mat cutting plan
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    </button>
                     <div id="bench-rows"></div>
                     <div class="bench-foot">
                         <span id="bench-total"></span>
                         <button type="button" id="bench-clear">Clear checks</button>
                     </div>
                     <p class="modal-description">Tap once per cut. Tap a completed row to clear it. Checks stay in this tab until you change the design or reload.</p>
+                </div>
+            </div>
+            <div class="modal" id="mat-planner" role="dialog" aria-modal="true" aria-labelledby="planner-title" hidden>
+                <div class="bench-heading">
+                    <button type="button" id="planner-back" aria-label="Back to Workbench">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Back
+                    </button>
+                    <h3 id="planner-title">Mat cutting plan</h3>
+                </div>
+                <div class="bench-content" id="planner-content">
+                    <div class="planner-body">
+                        <p id="planner-sizes"></p>
+                        <section aria-labelledby="stock-title">
+                            <h4 id="stock-title">Stock sheet (<span id="stock-units"></span>)</h4>
+                            <div id="stock-fields">
+                                <label>Stock height<input id="stock-height" type="text" autocomplete="off"></label>
+                                <label>Stock width<input id="stock-width" type="text" autocomplete="off"></label>
+                                <label>Max pass<input id="stock-limit" type="text" placeholder="Any" autocomplete="off"></label>
+                                <label>Priority
+                                    <select id="stock-goal" class="config-select">
+                                        <option value="area">Largest offcut</option>
+                                        <option value="repeat">Most matching mats</option>
+                                    </select>
+                                </label>
+                                <label class="stock-check"><input type="checkbox" id="stock-rotate" checked>Allow blank rotation</label>
+                            </div>
+                            <p id="stock-status" role="status"></p>
+                            <div id="stock-results" hidden>
+                                <div class="stock-key">
+                                    <span>Blank</span><span>Offcuts</span><span>Future blanks</span>
+                                </div>
+                                <div id="stock-options" class="planner-options" role="group" aria-label="Cut layouts"></div>
+                                <div id="stock-details" class="planner-detail" aria-live="polite"></div>
+                            </div>
+                        </section>
+                        <section aria-labelledby="guide-title">
+                            <h4 id="guide-title">Window guide · Face down</h4>
+                            <div id="guide-edges" class="planner-options" role="group" aria-label="Edge against the guide"></div>
+                            <div id="guide-view" class="planner-detail" aria-live="polite"></div>
+                        </section>
+                    </div>
                 </div>
             </div>
         </div>
@@ -709,11 +755,13 @@
     </div>
 
     <script type="module">
-        import { attachWorkbench, attachFit, attachSessionEdits, borderRows } from './workshop.mjs?v=20260923-phase5';
+        import { attachMatPlanner } from './mat-planner.mjs?v=20260923-phase5';
+        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, measurementParser } from './workshop.mjs?v=20260923-phase5';
         console.log('Script module starting...');
 
         import init, {
             WasmFrameDesign,
+            mat_cut_plans,
             formatValue,
             formatValueWithDecimal,
             formatValueTapeMeasure,
@@ -2339,6 +2387,11 @@
         };
         const updateBenchJob = attachWorkbench({
             ...workshopUI,
+            updatePlanner: attachMatPlanner({
+                ...workshopUI,
+                measuredInches: measurementParser(DimensionInput, mmToInches),
+                solve: request => JSON.parse(mat_cut_plans(JSON.stringify(request))),
+            }),
             getArt: () => JSON.parse(currentDesign.getWorkbenchArt(document.getElementById('wood-species').value || 'generic')),
             woodName: () => document.getElementById('wood-species').selectedOptions[0]?.textContent,
         });

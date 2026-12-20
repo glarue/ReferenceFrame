@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p deploy
           # Deploy WASM web version (replaces PyScript)
-          cp platforms/web/index.html platforms/web/styles.css platforms/web/storage.js platforms/web/workshop.mjs deploy/
+          cp platforms/web/index.html platforms/web/styles.css platforms/web/storage.js platforms/web/workshop.mjs platforms/web/mat-planner.mjs deploy/
           cp platforms/web/privacy-policy.html deploy/
           # PWA files
           cp platforms/web/manifest.json platforms/web/sw.js deploy/
@@ -82,12 +82,12 @@ jobs:
           # Fails loudly if a refactor changes what there is to stamp.
           ver="${GITHUB_SHA::8}"
 
-          # Each file carries the same shared ?v=<token> on the 5 cache-busted
-          # URLs (styles.css, storage.js, workshop.mjs, the WASM JS glue, the .wasm binary):
+          # Each file carries the same shared ?v=<token> on the 6 cache-busted
+          # URLs (styles.css, storage.js, workshop.mjs, mat-planner.mjs, the WASM JS glue, the .wasm binary):
           # index.html requests them and sw.js precaches them, so both must get
           # the same stamp or the offline precache misses. If you add or remove
           # a cache-busted URL, update EXPECTED_TOKENS.
-          EXPECTED_TOKENS=5
+          EXPECTED_TOKENS=6
           token_re='\?v=[A-Za-z0-9._-]+'
           for f in index.html sw.js; do
             before=$(grep -oE "$token_re" "deploy/$f" | wc -l || true)

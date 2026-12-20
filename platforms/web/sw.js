@@ -6,7 +6,7 @@
 // ============================================================================
 // The project's cache-busting mechanism is one shared version token, passed as
 // the `v` query parameter on every app asset URL in index.html (CSS, storage.js,
-// the workshop module, WASM JS glue and .wasm binary) and in PRECACHE_URLS below; the deploy
+// the workshop modules, WASM JS glue and .wasm binary) and in PRECACHE_URLS below; the deploy
 // step stamps the token into both files.
 // Those params bust the HTTP cache for browsers without service worker
 // support, and produce distinct cache keys here.
@@ -39,6 +39,7 @@ const PRECACHE_URLS = [
     './styles.css?v=20260923-phase5',
     './storage.js?v=20260923-phase5',
     './workshop.mjs?v=20260923-phase5',
+    './mat-planner.mjs?v=20260923-phase5',
     './manifest.json',
     './pkg/referenceframe_wasm.js?v=20260923-phase5',
     './pkg/referenceframe_wasm_bg.wasm?v=20260923-phase5',
