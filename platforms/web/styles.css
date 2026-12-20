@@ -1803,6 +1803,26 @@ button:active {
     border-color: var(--rf-warning-orange);
 }
 
+#fit-frame[hidden] {
+    display: none;
+}
+
+#fit-form {
+    max-height: 90dvh;
+    overflow: auto;
+}
+
+#fit-preview {
+    color: var(--rf-text);
+    min-height: 2.8em;
+    line-height: 1.4;
+}
+
+#fit-apply:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
 /* Share Modal */
 .modal-overlay {
     display: none;

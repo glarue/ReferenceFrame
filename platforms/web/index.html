@@ -175,6 +175,7 @@
                             <input type="hidden" id="mat-width-left">
                             <input type="hidden" id="mat-width-right">
                         </div>
+                        <button type="button" id="fit-frame" class="btn-secondary" hidden>Fit an existing frame…</button>
                     </div>
                     <div class="inline-fields-row">
                         <div class="field">
@@ -406,6 +407,35 @@
         <footer class="app-footer">
             ReferenceFrame <span id="app-version"></span>
         </footer>
+
+        <div class="modal-overlay" id="fit-modal">
+            <form class="modal" id="fit-form" role="dialog" aria-modal="true" aria-labelledby="fit-title">
+                <h3 id="fit-title">Fit an existing frame</h3>
+                <p id="fit-context" class="modal-description"></p>
+                <div class="field">
+                    <label for="fit-mode">Measure the frame</label>
+                    <select id="fit-mode">
+                        <option value="opening">Visible opening (inside edges)</option>
+                        <option value="outside">Overall size (outside edges)</option>
+                    </select>
+                </div>
+                <div class="inline-fields-row">
+                    <div class="field">
+                        <label for="fit-height">Height <span class="fit-unit"></span></label>
+                        <input id="fit-height" type="text" autocomplete="off" required>
+                    </div>
+                    <div class="field">
+                        <label for="fit-width">Width <span class="fit-unit"></span></label>
+                        <input id="fit-width" type="text" autocomplete="off" required>
+                    </div>
+                </div>
+                <p class="modal-description" id="fit-preview" role="status"></p>
+                <div class="modal-buttons">
+                    <button type="button" class="secondary" id="fit-cancel">Cancel</button>
+                    <button id="fit-apply" type="submit" disabled>Apply borders</button>
+                </div>
+            </form>
+        </div>
 
         <!-- Share Modal -->
         <div class="modal-overlay" id="share-modal" onclick="closeShareModal(event)">
@@ -1546,6 +1576,8 @@
                 const unitMm = currentUnit === 'mm';
 
                 const matEnabled = document.getElementById('include-mat').checked;
+                document.getElementById('fit-frame').hidden =
+                    !matEnabled || document.getElementById('frame-style').value !== 'rabbet';
                 const separateBordersEnabled = document.getElementById('separate-mat-borders').checked;
                 const configJson = validationConfig?.toJson() ?? null;
                 const bladeWidth = getDimensionValue('blade-width');
@@ -2271,6 +2303,81 @@
                     first.focus();
                 }
             }
+        });
+
+        // A fit is a preview until explicitly applied. Both measurements use the
+        // current unit and preserve the exact solver results in setMatWidths.
+        function measuredInches(text, metric) {
+            const raw = text.trim();
+            if (metric) return /^([0-9]+(\.[0-9]*)?|\.[0-9]+)$/.test(raw) ? mmToInches(Number(raw)) : NaN;
+            const input = new DimensionInput(raw);
+            try {
+                return input.isValid ? input.value : NaN;
+            } finally {
+                input.free();
+            }
+        }
+
+        function previewFit() {
+            const output = document.getElementById('fit-preview');
+            const apply = document.getElementById('fit-apply');
+            apply.disabled = true;
+            const metric = currentUnit === 'mm';
+            const height = document.getElementById('fit-height').value;
+            const width = document.getElementById('fit-width').value;
+            if (!height.trim() || !width.trim()) {
+                output.textContent = 'Enter the measured height and width to preview both borders.';
+                return;
+            }
+            const h = measuredInches(height, metric);
+            const w = measuredInches(width, metric);
+            if (![h, w].every(value => Number.isFinite(value) && value > 0)) {
+                output.textContent = 'Enter positive dimensions in ' + (metric ? 'millimetres.' : 'inches, such as 16 1/2.');
+                return;
+            }
+            const outside = document.getElementById('fit-mode').value === 'outside';
+            const base = currentDesign || invalidDesign;
+            if (!base) {
+                output.textContent = 'Check the artwork and frame settings first.';
+                return;
+            }
+            const { design, error } = JSON.parse(base.fitExistingFrame(
+                h, w, outside, validationConfig?.toJson() ?? null, metric));
+            if (!design) {
+                output.textContent = error || 'Check the measurements.';
+                return;
+            }
+            const tb = formatDisplay(design.mat_width_top_bottom, metric);
+            const lr = formatDisplay(design.mat_width_sides, metric);
+            output.textContent = `Visible mat borders · Top and bottom ${tb} · Left and right ${lr}`;
+            apply.disabled = false;
+            return design;
+        }
+
+        const fitForm = document.getElementById('fit-form');
+        document.getElementById('fit-frame').addEventListener('click', () => {
+            fitForm.reset();
+            const metric = currentUnit === 'mm';
+            const base = currentDesign || invalidDesign;
+            if (!base) return;
+            const fmt = value => formatDisplay(value, metric);
+            document.getElementById('fit-context').textContent =
+                `Art ${fmt(base.artworkHeight)} × ${fmt(base.artworkWidth)} · Overlap ${fmt(base.matOverlap)} · Frame face ${fmt(base.frameWidth)}`;
+            fitForm.querySelectorAll('.fit-unit').forEach(label => label.textContent = metric ? '(mm)' : '(in)');
+            fitForm.querySelectorAll('input').forEach(el => el.inputMode = metric ? 'decimal' : 'text');
+            previewFit();
+            openDialog('fit-modal');
+        });
+        fitForm.addEventListener('input', previewFit);
+        document.getElementById('fit-cancel').addEventListener('click', () => closeDialog('fit-modal'));
+        fitForm.addEventListener('submit', event => {
+            event.preventDefault();
+            const design = previewFit();
+            if (!design) return;
+            setMatWidths(design.mat_width_top_bottom, design.mat_width_sides, design.mat_overlap,
+                !design.symmetrical_mat);
+            closeDialog('fit-modal');
+            calculate();
         });
 
         // Share functionality
