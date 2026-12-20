@@ -1537,7 +1537,7 @@ button:active {
 .header-actions button { width: auto; }
 .header-actions .share-btn { margin-left: 0; }
 #open-bench {
-    background: var(--rf-primary-on-light, var(--rf-primary));
+    background: var(--bench-primary-light, var(--rf-blue));
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1852,28 +1852,35 @@ select:focus,
     border-color: var(--rf-warning-orange);
 }
 
-/* Use the same theme switch as the rest of the page, including system mode. */
+/* Slate labels and strokes, teal checks and blanks, blue-gray offcuts.
+   Explicit color settings override the Workbench defaults in both modes. */
 #bench-modal {
-    --bench-fill: var(--rf-primary-on-dark, var(--rf-primary));
-    --bench-done: var(--rf-success-on-dark, var(--rf-success));
-    --bench-cut: var(--rf-cut-dimension-on-dark, var(--rf-cut-dimension));
-    --bench-sheet-tint: 18%;
-    --bench-blank-tint: 28%;
+    --bench-ink: var(--bench-primary-dark, var(--rf-blue-light));
+    --bench-fill: var(--bench-ink);
+    --bench-done: var(--bench-success-dark, var(--rf-teal-light));
+    --bench-cut: var(--bench-measurement-dark, var(--rf-blue-light));
+    --bench-line: var(--bench-cut);
+    --bench-sheet-tint: 26%;
+    --bench-blank-tint: 48%;
 }
 [data-theme="light"] #bench-modal {
-    --bench-fill: var(--rf-primary-on-light, var(--rf-primary));
-    --bench-done: var(--rf-success-on-light, var(--rf-success));
-    --bench-cut: var(--rf-cut-dimension-on-light, var(--rf-cut-dimension));
-    --bench-sheet-tint: 30%;
-    --bench-blank-tint: 42%;
+    --bench-ink: var(--bench-primary-light, var(--rf-blue-dark));
+    --bench-fill: var(--bench-primary-light, var(--rf-blue));
+    --bench-done: var(--bench-success-light, var(--rf-teal-dark));
+    --bench-cut: var(--bench-measurement-light, var(--rf-blue-dark));
+    --bench-line: var(--bench-measurement-light, var(--rf-blue));
+    --bench-sheet-tint: 27%;
+    --bench-blank-tint: 55%;
 }
 @media (prefers-color-scheme: light) {
     [data-theme="system"] #bench-modal {
-        --bench-fill: var(--rf-primary-on-light, var(--rf-primary));
-        --bench-done: var(--rf-success-on-light, var(--rf-success));
-        --bench-cut: var(--rf-cut-dimension-on-light, var(--rf-cut-dimension));
-        --bench-sheet-tint: 30%;
-        --bench-blank-tint: 42%;
+        --bench-ink: var(--bench-primary-light, var(--rf-blue-dark));
+        --bench-fill: var(--bench-primary-light, var(--rf-blue));
+        --bench-done: var(--bench-success-light, var(--rf-teal-dark));
+        --bench-cut: var(--bench-measurement-light, var(--rf-blue-dark));
+        --bench-line: var(--bench-measurement-light, var(--rf-blue));
+        --bench-sheet-tint: 27%;
+        --bench-blank-tint: 55%;
     }
 }
 
@@ -1904,7 +1911,7 @@ select:focus,
     flex: none;
     flex-wrap: wrap;
     min-height: 56px;
-    background: var(--rf-primary-on-light, var(--rf-primary));
+    background: var(--bench-primary-light, var(--rf-blue));
     color: var(--rf-white);
 }
 
@@ -2005,6 +2012,7 @@ select:focus,
 .bench-details { flex: 1; min-width: 0; }
 .bench-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; font-weight: 550; }
 .bench-qty {
+    color: var(--bench-ink);
     padding: 2px 6px;
     border-radius: 6px;
     background: color-mix(in srgb, var(--bench-fill) 14%, var(--md-surface));
@@ -2022,9 +2030,13 @@ select:focus,
     overflow-wrap: anywhere;
 }
 
-.bench-row[data-progress="complete"] .bench-qty { background: color-mix(in srgb, var(--bench-done) 14%, var(--md-surface)); }
+.bench-row[data-progress="complete"] .bench-qty {
+    color: color-mix(in srgb, var(--bench-done) 80%, var(--rf-text));
+    background: color-mix(in srgb, var(--bench-done) 14%, var(--md-surface));
+}
 .bench-hint { display: block; font-size: 14px; color: var(--bench-muted); }
-.bench-row[data-progress="partial"] .bench-hint { color: var(--rf-text); font-weight: 600; }
+.bench-row[data-progress="partial"] .bench-hint { color: var(--bench-ink); }
+.bench-row[data-progress="complete"] .bench-hint { color: var(--bench-done); }
 
 .bench-check {
     box-sizing: border-box;
@@ -2088,7 +2100,7 @@ select:focus,
 
 #bench-modal #mat-planner {
     --planner-active: color-mix(in srgb, var(--bench-fill) 14%, var(--md-surface));
-    --planner-sheet: color-mix(in srgb, var(--rf-modified) var(--bench-sheet-tint), var(--md-surface));
+    --planner-sheet: color-mix(in srgb, var(--bench-offcut, var(--rf-air-force-blue)) var(--bench-sheet-tint), var(--md-surface));
     --planner-blank: color-mix(in srgb, var(--rf-incidental) var(--bench-blank-tint), var(--md-surface));
     max-width: none;
     width: 100%;
@@ -2170,7 +2182,7 @@ select:focus,
 .planner-options b { display: block; }
 #guide-edges b { color: var(--bench-cut); }
 #stock-options button { display: flex; flex-direction: column; text-align: left; gap: 3px; }
-#stock-options span { font-size: 13px; font-weight: 650; color: var(--bench-fill); }
+#stock-options span { font-size: 13px; font-weight: 650; color: var(--bench-ink); }
 #stock-options [aria-pressed="true"] span::before { content: "✓ "; }
 
 .planner-detail {
@@ -2188,9 +2200,9 @@ select:focus,
 .planner-body svg { width: 100%; display: block; height: 110px; }
 .planner-detail svg { height: 220px; }
 .planner-body svg text { text-anchor: middle; fill: var(--rf-text); font-size: 14px; font-weight: 650; }
-.planner-body svg line { stroke: var(--bench-cut); }
-.planner-body svg circle { fill: var(--bench-cut); }
-.planner-body svg .stock-number { stroke: var(--bench-cut); fill: var(--md-surface); }
+.planner-body svg line { stroke: var(--bench-line); }
+.planner-body svg circle { fill: var(--bench-line); }
+.planner-body svg .stock-number { stroke: var(--bench-line); fill: var(--md-surface); }
 .planner-body svg rect { stroke: var(--bench-muted); }
 .stock-sheet { fill: var(--planner-sheet); }
 .stock-blank { fill: var(--planner-blank); }

@@ -415,3 +415,18 @@ export function workbenchInk(hex, dark) {
         if (dark ? luminance >= 0.46 : luminance <= 0.12) return 'rgb(' + rgb.join(', ') + ')';
     }
 }
+
+// Workbench has its own factory colors. Only explicit Settings choices
+// override them. Clearing the inline variables restores the CSS defaults.
+export function applyWorkbenchColor(style, role, hex) {
+    if (role === 'modified') {
+        style.setProperty('--bench-offcut', hex ?? '');
+        return;
+    }
+    const prefix = { primary: '--bench-primary', success: '--bench-success',
+        cutDimension: '--bench-measurement' }[role];
+    if (!prefix) return;
+    for (const mode of ['light', 'dark']) {
+        style.setProperty(prefix + '-' + mode, hex ? workbenchInk(hex, mode === 'dark') : '');
+    }
+}

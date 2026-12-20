@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachWorkbench, benchPlan, workbenchInk } from './workshop.mjs';
+import { applyWorkbenchColor, attachWorkbench, benchPlan, workbenchInk } from './workshop.mjs';
 
 const job = {
     horizontalPiece: { outside_length: 17.25 }, verticalPiece: { outside_length: 13.25 },
@@ -205,4 +205,23 @@ test('Workbench inks preserve distinct palette choices with contrast on tinted r
             assert.ok(ratio >= 4.5, ink);
         }
     }
+});
+
+test('Workbench color overrides reset independently to the theme defaults', () => {
+    const vars = new Map();
+    const style = { setProperty(key, value) {
+        if (value) vars.set(key, value);
+        else vars.delete(key);
+    } };
+    const hex = '#f9c74f';
+    applyWorkbenchColor(style, 'modified', hex);
+    for (const [role, name] of [['primary', 'primary'], ['success', 'success'], ['cutDimension', 'measurement']]) {
+        applyWorkbenchColor(style, role, hex);
+        assert.equal(vars.get('--bench-' + name + '-light'), workbenchInk(hex, false));
+        assert.equal(vars.get('--bench-' + name + '-dark'), workbenchInk(hex, true));
+        applyWorkbenchColor(style, role, null);
+        assert.deepEqual([...vars], [['--bench-offcut', hex]]);
+    }
+    applyWorkbenchColor(style, 'modified', null);
+    assert.equal(vars.size, 0);
 });
