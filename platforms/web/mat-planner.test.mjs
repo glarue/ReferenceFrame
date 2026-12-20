@@ -296,3 +296,16 @@ test('New sheet clears just the dimensions and returns focus to height', () => {
     assert.equal(get('stock-rotate').checked, false);
     assert.ok(!get('stock-last').hidden);
 });
+
+test('focusing a filled stock input selects it for replacement without touching priority', () => {
+    const { get } = setup();
+    const target = get('stock-width');
+    let selected = 0;
+    target.select = () => selected++;
+    get('stock-fields').focusin({ target });
+    assert.equal(selected, 0);
+    target.value = '27 5/8';
+    get('stock-fields').focusin({ target });
+    get('stock-fields').focusin({ target: get('stock-goal') });
+    assert.equal(selected, 1);
+});

@@ -524,6 +524,10 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         }
     });
     const fields = field('stock-fields');
+    // A first click replaces an existing measurement. Subsequent clicks edit it.
+    fields.addEventListener('focusin', ({ target }) => {
+        if (inputs.includes(target) && target.value) target.select();
+    });
     fields.addEventListener('input', () => layouts());
     fields.addEventListener('focusout', event => {
         if (!inputs.includes(event.relatedTarget) && event.relatedTarget !== field('stock-swap')) remember();
