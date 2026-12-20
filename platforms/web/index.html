@@ -716,6 +716,10 @@
         // unlike the CDN-based Export PDF path. The @media print stylesheet hides the
         // app chrome; beforeprint/afterprint force the diagram into light colors.
         window.printDesign = function() {
+            if (!currentDesign) {
+                showExportError('Resolve the design errors before printing.');
+                return;
+            }
             window.print();
         };
 
@@ -1616,9 +1620,7 @@
                 }
                 reflectConstraintAdjustments(adjustments);
 
-                // Store globally for PDF export (will be kept alive, not freed)
-                currentDesign = design;
-
+                invalidDesign = design;  // Retain ownership on validation failure.
                 // Run validation against config (unit-aware messages)
                 const validationResult = validateDesign(design, validationConfig, unitMm);
                 const hasErrors = validationResult.hasErrors();
@@ -1639,19 +1641,18 @@
                     document.getElementById('results').innerHTML =
                         '<span class="text-warning">Cannot calculate - fix validation errors above</span>';
                     validationResult.free();
-                    currentDesign = null;  // Clear since validation failed
-                    invalidDesign = design;
                     return;
                 }
                 
                 validationResult.free();
+                invalidDesign = null;
+                currentDesign = design;  // Only validated designs can be exported.
 
                 // Get dimensions
                 const [insideH, insideW] = design.getFrameInsideDimensions();
                 const [outsideH, outsideW] = design.getFrameOutsideDimensions();
                 const [matH, matW] = design.getMatboardDimensions();
                 const [fitH, fitW] = design.getFittedComponentDimensions();
-                const hasFitAllowance = hasFitAllowanceFor(matH, fitH);
                 const [matOpenH, matOpenW] = design.getMatOpeningDimensions();
                 const depthRequired = design.getRabbetZDepthRequired();
                 const totalWood = design.getTotalWoodLength(bladeWidth, woodErrorMargin);
@@ -1688,7 +1689,7 @@
                 // Cut List (table format)
                 html += `<h3 class="section-header">`;
                 html += `<span class="material-symbols-outlined">content_cut</span>`;
-                html += `Cut List`;
+                html += `Cut List · Long point to long point`;
                 html += `</h3>`;
                 html += `<div class="cut-list-table">`;
 
@@ -1758,46 +1759,23 @@
                 html += `</div>`;
                 html += `</div>`;
 
-                // Matboard dimensions
+                const componentTableRows = `<table class="dimension-table">
+                    <thead><tr><th></th><th>Height</th><th>Width</th></tr></thead>
+                    <tbody>
+                    <tr class="cut-dimension-row"><td>Cut to fit</td><td>${formatDisplay(fitH, unitMm)}</td><td>${formatDisplay(fitW, unitMm)}</td></tr>
+                    <tr class="incidental-row"><td>Rabbet seat</td><td>${formatDisplay(matH, unitMm)}</td><td>${formatDisplay(matW, unitMm)}</td></tr>`;
                 if (includeMat) {
-                    const matCutTB = matWidthTopBottom + matOverlap;
-                    const matCutLR = matWidthSides + matOverlap;
+                    const matCutTB = (fitH - matOpenH) / 2;
+                    const matCutLR = (fitW - matOpenW) / 2;
                     html += `<h3 class="section-header">`;
                     html += `<span class="material-symbols-outlined">layers</span>`;
-                    html += `Matboard`;
+                    html += `Matboard, glazing & backing`;
                     html += `</h3>`;
                     html += `<div class="result-card" style="padding: 12px;">`;
 
-                    // Outside (size) and Inside (opening) table
-                    html += `<table class="dimension-table">`;
-                    html += `<thead><tr>`;
-                    html += `<th></th>`;
-                    html += `<th>Height</th>`;
-                    html += `<th>Width</th>`;
-                    html += `</tr></thead>`;
-                    html += `<tbody>`;
-                    if (hasFitAllowance) {
-                        // Drop-in cut size (with assembly clearance) is what you cut;
-                        // the exact rabbet opening is listed alongside.
-                        html += `<tr class="cut-dimension-row">`;
-                        html += `<td>Cut to fit</td>`;
-                        html += `<td>${formatDisplay(fitH, unitMm)}</td>`;
-                        html += `<td>${formatDisplay(fitW, unitMm)}</td>`;
-                        html += `</tr>`;
-                        html += `<tr class="incidental-row">`;
-                        html += `<td>Outside (exact)</td>`;
-                        html += `<td>${formatDisplay(matH, unitMm)}</td>`;
-                        html += `<td>${formatDisplay(matW, unitMm)}</td>`;
-                        html += `</tr>`;
-                    } else {
-                        html += `<tr class="cut-dimension-row">`;
-                        html += `<td>Outside</td>`;
-                        html += `<td>${formatDisplay(matH, unitMm)}</td>`;
-                        html += `<td>${formatDisplay(matW, unitMm)}</td>`;
-                        html += `</tr>`;
-                    }
-                    html += `<tr class="incidental-row">`;
-                    html += `<td>Inside (opening)</td>`;
+                    html += componentTableRows;
+                    html += `<tr class="cut-dimension-row">`;
+                    html += `<td>Mat window</td>`;
                     html += `<td>${formatDisplay(matOpenH, unitMm)}</td>`;
                     html += `<td>${formatDisplay(matOpenW, unitMm)}</td>`;
                     html += `</tr>`;
@@ -1819,11 +1797,11 @@
                         html += `<span class="data-value">${formatDisplay(matWidthSides, unitMm)}</span>`;
                         html += `</div>`;
                         html += `<div class="data-item cut-dimension">`;
-                        html += `<span class="data-label">Cut Width (T/B)</span>`;
+                        html += `<span class="data-label">From cut edge (T/B)</span>`;
                         html += `<span class="data-value">${formatDisplay(matCutTB, unitMm)}</span>`;
                         html += `</div>`;
                         html += `<div class="data-item cut-dimension">`;
-                        html += `<span class="data-label">Cut Width (L/R)</span>`;
+                        html += `<span class="data-label">From cut edge (L/R)</span>`;
                         html += `<span class="data-value">${formatDisplay(matCutLR, unitMm)}</span>`;
                         html += `</div>`;
                     } else {
@@ -1833,7 +1811,7 @@
                         html += `<span class="data-value">${formatDisplay(matWidthTopBottom, unitMm)}</span>`;
                         html += `</div>`;
                         html += `<div class="data-item cut-dimension">`;
-                        html += `<span class="data-label">Cut Width</span>`;
+                        html += `<span class="data-label">From cut edge</span>`;
                         html += `<span class="data-value">${formatDisplay(matCutTB, unitMm)}</span>`;
                         html += `</div>`;
                     }
@@ -1850,15 +1828,7 @@
                     html += `Glazing & Backing`;
                     html += `</h3>`;
                     html += `<div class="result-card" style="padding: 12px;">`;
-                    html += `<table class="dimension-table">`;
-                    html += `<thead><tr><th></th><th>Height</th><th>Width</th></tr></thead>`;
-                    html += `<tbody>`;
-                    if (hasFitAllowance) {
-                        html += `<tr class="cut-dimension-row"><td>Cut to fit</td><td>${formatDisplay(fitH, unitMm)}</td><td>${formatDisplay(fitW, unitMm)}</td></tr>`;
-                        html += `<tr class="incidental-row"><td>Seat (rabbet)</td><td>${formatDisplay(matH, unitMm)}</td><td>${formatDisplay(matW, unitMm)}</td></tr>`;
-                    } else {
-                        html += `<tr class="cut-dimension-row"><td>Seat (rabbet)</td><td>${formatDisplay(matH, unitMm)}</td><td>${formatDisplay(matW, unitMm)}</td></tr>`;
-                    }
+                    html += componentTableRows;
                     html += `</tbody></table>`;
                     html += `</div>`;
                 }
@@ -2103,6 +2073,8 @@
 
                 // Don't free design - we keep it in currentDesign for PDF export
             } catch (e) {
+                currentDesign?.free();
+                currentDesign = null;
                 console.error('Calculation error:', e);
                 document.getElementById('results').innerHTML =
                     `<span class="text-warning">Error: ${e.message}</span>`;
@@ -3116,20 +3088,11 @@
                 exportBtn.disabled = true;
                 exportBtn.textContent = 'Loading libraries...';
 
-                // Wait for libraries to load from CDN
-                await waitForPdfLibraries();
-
-                exportBtn.textContent = 'Generating PDF...';
-
-                // Check if we have a design calculated
-                if (!currentDesign) {
-                    throw new Error('No design calculated. Please enter dimensions first.');
-                }
-
-                // Snapshot the design and every UI option the export reads, so a
-                // calculate() during the async steps below (which frees
-                // currentDesign) can't change or break the PDF mid-export.
+                // Capture the validated design at the tap, before waiting for CDN scripts.
+                if (!currentDesign) throw new Error('Resolve the design errors before exporting.');
                 snapshot = capturePdfSnapshot();
+                await waitForPdfLibraries();
+                exportBtn.textContent = 'Generating PDF...';
 
                 // Generate SVG diagram with PDF-optimized styling (larger fonts),
                 // with the same display options as the on-screen combined view.
@@ -3223,14 +3186,13 @@
 
                 // Define fixed spacing (minimize to maximize diagram)
                 const margin = 3;          // Page margins (all sides)
-                const textHeight = 30;     // 3-column text block
+                const textHeight = 70;     // Allow 3 columns of up to 15 rows before the QR label at 261 mm
                 const qrHeight = 25;       // QR code
                 const gapAfterDiagram = 6; // Space between diagram and text
                 const gapBeforeQr = 2;     // Space between text and QR
 
                 // Calculate available space for diagram
                 const maxDiagramHeight = PDF_HEIGHT - (2 * margin) - textHeight - qrHeight - gapAfterDiagram - gapBeforeQr;
-                // = 297 - 6 - 30 - 25 - 6 - 2 = 228mm
 
                 const maxDiagramWidth = PDF_WIDTH - (2 * margin);
                 // = 210 - 6 = 204mm
@@ -3343,12 +3305,6 @@
             };
         }
 
-        // True when the assembly clearance makes the drop-in "cut to fit" size
-        // smaller than the rabbet seat (heights compared; both axes shrink alike)
-        function hasFitAllowanceFor(seatHeight, fittedHeight) {
-            return (seatHeight - fittedHeight) > 0.0005;
-        }
-
         /**
          * Plain-number summary of a design (inches; [height, width] pairs),
          * shared by the PDF text block and the Copy summary so both report the
@@ -3377,7 +3333,6 @@
                 seat: [seatH, seatW],
                 // Drop-in size with the assembly clearance applied
                 fitted: [fitH, fitW],
-                hasFitAllowance: hasFitAllowanceFor(seatH, fitH),
                 matOpening: [openH, openW],
                 matWidthTopBottom: design.matWidthTopBottom,
                 matWidthSides: design.matWidthSides,
@@ -3468,6 +3423,10 @@
                 pdf.setFontSize(fontSize);
                 pdf.setTextColor(...colors[color]);
 
+                // Preserve a gap even for long metric or fractional pairs.
+                const rowWidth = pdf.getTextWidth(label) + pdf.getTextWidth(value);
+                if (rowWidth > colWidth - 2) pdf.setFontSize(fontSize * (colWidth - 2) / rowWidth);
+
                 // Draw label on left
                 pdf.text(label, x, y);
 
@@ -3492,7 +3451,7 @@
             const d = summarizeDesign(snap.design, snap.bladeWidth);
 
             // === COLUMN 1: Artwork, Frame, Cut List, Material (12 lines) ===
-            addHeader('Artwork', 1);
+            addHeader('Artwork (H × W)', 1);
             // Helper to strip unit symbol for dimension pairs (we'll add one at the end)
             // '12"' → '12', '3/8 (0.38)"' → '3/8 (0.38)', '254 mm' → '254', '254 (254.5) mm' → '254 (254.5)'
             const stripUnit = (s) => s.replace(/"$/, '').replace(/ mm$/, '');
@@ -3504,10 +3463,11 @@
             addHeader('Frame', 1);
             addLabelValue('Outside:', pair(d.outside), 1);
             addLabelValue('Inside:', pair(d.inside), 1);
-            addLabelValue('Frame Material:', pair([d.frameWidth, d.frameDepth]), 1);
+            addLabelValue('Face × depth:', pair([d.frameWidth, d.frameDepth]), 1);
             addSpace(1);
 
-            addHeader('Cut List', 1);
+            addHeader('Miter cuts', 1);
+            addText('Long point to long point', 1);
             if (d.horizontalPiece) {
                 const p = d.horizontalPiece;
                 addLabelValue('Top/Bottom:', `${fmt(p.outside_length)} (×${p.quantity})`, 1, 'orange', true);
@@ -3522,23 +3482,17 @@
             addLabelValue('Total:', `${fmt(d.totalWood)}`, 1, 'cerulean', true);
             addText(`(w/ blade width)`, 1, 'gray');
 
-            // === COLUMN 2: Matboard, Rabbet, Specs (12 lines with mat, 6 without) ===
-
+            // The mat, glazing and backing share one fitted outer size.
+            addHeader(d.hasMat ? 'Mat, glazing & backing' : 'Glazing & backing', 2);
+            addLabelValue('Cut to fit:', pair(d.fitted), 2, 'orange', true);
+            addLabelValue('Rabbet seat:', pair(d.seat), 2);
             if (d.hasMat) {
-                addHeader('Matboard', 2);
-                // Use average for display (most informative for asymmetric mats)
-                const matWidthAvg = (d.matWidthTopBottom + d.matWidthSides) / 2;
-
-                addLabelValue('Full Size:', pair(d.seat), 2);
-                // Drop-in cut size when assembly clearance applies in XY
-                if (d.hasFitAllowance) {
-                    addLabelValue('Cut to fit:', pair(d.fitted), 2);
-                }
-                addLabelValue('Opening:', pair(d.matOpening), 2);
-                addLabelValue('Visual Width:', `${fmt(matWidthAvg)} (avg)`, 2);
-                addLabelValue('Overlap:', `${fmt(d.matOverlap)}`, 2);
-                addSpace(2);
+                addLabelValue('Mat window:', pair(d.matOpening), 2, 'orange', true);
+                addLabelValue('Border T/B:', fmt(d.matWidthTopBottom), 2);
+                addLabelValue('Border L/R:', fmt(d.matWidthSides), 2);
+                addLabelValue('Overlap:', fmt(d.matOverlap), 2);
             }
+            addSpace(2);
 
             addHeader('Rabbet', 2);
             addLabelValue('Width (x-axis):', `${fmt(d.rabbetWidth)}`, 2);
@@ -3585,7 +3539,7 @@
             lines.push('=====================');
             lines.push('');
 
-            lines.push('ARTWORK:');
+            lines.push('ARTWORK (height × width):');
             lines.push(`  Size: ${pair(d.artwork)}`);
             lines.push('');
 
@@ -3596,28 +3550,16 @@
             lines.push(`  Face Width: ${fmt(d.frameWidth)}`);
             lines.push('');
 
+            lines.push(d.hasMat ? 'MATBOARD, GLAZING & BACKING:' : 'GLAZING & BACKING:');
+            lines.push(`  Cut to fit: ${pair(d.fitted)}`);
+            lines.push(`  Rabbet seat: ${pair(d.seat)}`);
             if (d.hasMat) {
-                lines.push('MATBOARD:');
-                if (d.hasFitAllowance) {
-                    lines.push(`  Cut to fit: ${pair(d.fitted)}`);
-                    lines.push(`  Outside (exact): ${pair(d.seat)}`);
-                } else {
-                    lines.push(`  Size: ${pair(d.seat)}`);
-                }
-                lines.push(`  Opening: ${pair(d.matOpening)}`);
+                lines.push(`  Mat window: ${pair(d.matOpening)}`);
                 lines.push(`  Border (T/B): ${fmt(d.matWidthTopBottom)}`);
                 lines.push(`  Border (Sides): ${fmt(d.matWidthSides)}`);
                 lines.push(`  Overlap: ${fmt(d.matOverlap)}`);
-                lines.push('');
-            } else {
-                // No mat: the glazing and backing seat in the rabbet directly
-                lines.push('GLAZING & BACKING:');
-                if (d.hasFitAllowance) {
-                    lines.push(`  Cut to fit: ${pair(d.fitted)}`);
-                }
-                lines.push(`  Seat (rabbet): ${pair(d.seat)}`);
-                lines.push('');
             }
+            lines.push('');
 
             lines.push('RABBET:');
             lines.push(`  Width: ${fmt(d.rabbetWidth)}`);
@@ -3625,7 +3567,7 @@
             lines.push(`  Depth Required: ${fmt(d.depthRequired)}`);
             lines.push('');
 
-            lines.push('CUT LIST:');
+            lines.push('MITER CUTS (long point to long point):');
             if (d.horizontalPiece) {
                 lines.push(`  Top/Bottom: ${fmt(d.horizontalPiece.outside_length)} (x${d.horizontalPiece.quantity})`);
             }
