@@ -70,7 +70,7 @@ function guideDiagram(doc, layout, edge) {
     const svg = svgElement(doc, 'svg', { viewBox: '0 0 275 210', 'aria-hidden': true });
     const draw = (tag, attrs, text) => svg.append(svgElement(doc, tag, attrs, text));
     draw('rect', { x: x - 20, y, width: 20, height, class: 'stock-rail' });
-    draw('rect', { x, y, width, height, class: 'stock-sheet' });
+    draw('rect', { x, y, width, height, class: 'stock-blank' });
     draw('rect', { x: left, y: top, width: right - left, height: bottom - top, class: 'stock-window' });
     draw('line', { x1: left, x2: left, y1: top, y2: bottom, 'stroke-width': 3 });
     for (const cy of [top, bottom]) draw('circle', { cx: left, cy, r: 4 });

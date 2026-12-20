@@ -399,3 +399,19 @@ export function attachSessionEdits({ document, dimensionInputIds, editSnapshot, 
     });
     return { observeEdit, resetEdits: () => edits.reset() };
 }
+
+// Preserve the user's hue while leaving contrast headroom for tinted rows
+// and sheet diagrams. Match the same thresholds in Flutter's Workbench.
+export function workbenchInk(hex, dark) {
+    const base = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const linear = n => {
+        const v = n / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    for (let step = 0; step <= 20; step++) {
+        const rgb = base.map(v => Math.round(v + ((dark ? 255 : 0) - v) * step / 20));
+        const [r, g, b] = rgb.map(linear);
+        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (dark ? luminance >= 0.46 : luminance <= 0.12) return 'rgb(' + rgb.join(', ') + ')';
+    }
+}

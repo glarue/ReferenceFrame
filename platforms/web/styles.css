@@ -1537,6 +1537,7 @@ button:active {
 .header-actions button { width: auto; }
 .header-actions .share-btn { margin-left: 0; }
 #open-bench {
+    background: var(--rf-primary-on-light, var(--rf-primary));
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1833,11 +1834,34 @@ button:active {
     border-color: var(--rf-warning-orange);
 }
 
+/* Use the same theme switch as the rest of the page, including system mode. */
+#bench-modal {
+    --bench-fill: var(--rf-primary-on-dark, var(--rf-primary));
+    --bench-done: var(--rf-success-on-dark, var(--rf-success));
+    --bench-cut: var(--rf-cut-dimension-on-dark, var(--rf-cut-dimension));
+    --bench-sheet-tint: 18%;
+    --bench-blank-tint: 28%;
+}
+[data-theme="light"] #bench-modal {
+    --bench-fill: var(--rf-primary-on-light, var(--rf-primary));
+    --bench-done: var(--rf-success-on-light, var(--rf-success));
+    --bench-cut: var(--rf-cut-dimension-on-light, var(--rf-cut-dimension));
+    --bench-sheet-tint: 30%;
+    --bench-blank-tint: 42%;
+}
+@media (prefers-color-scheme: light) {
+    [data-theme="system"] #bench-modal {
+        --bench-fill: var(--rf-primary-on-light, var(--rf-primary));
+        --bench-done: var(--rf-success-on-light, var(--rf-success));
+        --bench-cut: var(--rf-cut-dimension-on-light, var(--rf-cut-dimension));
+        --bench-sheet-tint: 30%;
+        --bench-blank-tint: 42%;
+    }
+}
+
 /* Workbench: keep the controls available while the cut sheet scrolls. */
 #bench-modal .modal {
     --bench-muted: color-mix(in srgb, var(--rf-text) 72%, var(--md-surface));
-    --bench-fill: color-mix(in srgb, var(--rf-primary) 85%, #174f77);
-    --bench-done: color-mix(in srgb, var(--rf-success) 28%, #155d4d);
     display: flex;
     flex-direction: column;
     padding: 0;
@@ -1862,8 +1886,8 @@ button:active {
     flex: none;
     flex-wrap: wrap;
     min-height: 56px;
-    background: var(--bench-fill);
-    color: white;
+    background: var(--rf-primary-on-light, var(--rf-primary));
+    color: var(--rf-white);
 }
 
 #bench-modal .bench-heading h3 {
@@ -1971,6 +1995,7 @@ button:active {
 }
 
 .bench-measure {
+    color: var(--bench-cut);
     display: block;
     font-size: clamp(21px, 4vw, 25px);
     line-height: 1.16;
@@ -1979,6 +2004,7 @@ button:active {
     overflow-wrap: anywhere;
 }
 
+.bench-row[data-progress="complete"] .bench-qty { background: color-mix(in srgb, var(--bench-done) 14%, var(--md-surface)); }
 .bench-hint { display: block; font-size: 14px; color: var(--bench-muted); }
 .bench-row[data-progress="partial"] .bench-hint { color: var(--rf-text); font-weight: 600; }
 
@@ -2010,7 +2036,7 @@ button:active {
     content: "";
     width: 7px;
     height: 14px;
-    border: solid white;
+    border: solid var(--md-surface);
     border-width: 0 3px 3px 0;
     transform: translateY(-2px) rotate(45deg);
 }
@@ -2021,8 +2047,8 @@ button:active {
     line-height: 1.45;
 }
 
-.bench-offsets { margin: 14px 17px 6px; }
-.bench-offsets strong { display: block; }
+.bench-offsets { color: var(--bench-cut); margin: 14px 17px 6px; }
+.bench-offsets strong { display: block; color: var(--rf-text); }
 .bench-foot { flex-wrap: wrap; }
 #bench-clear { color: var(--rf-text); font-weight: 600; }
 #bench-modal .modal-description { margin: 4px 17px 16px; font-size: 13px; }
@@ -2044,10 +2070,9 @@ button:active {
 }
 
 #bench-modal #mat-planner {
-    --planner-accent: color-mix(in srgb, var(--bench-fill) 52%, var(--rf-text));
     --planner-active: color-mix(in srgb, var(--bench-fill) 14%, var(--md-surface));
-    --planner-sheet: color-mix(in srgb, #dba95a 30%, var(--md-surface));
-    --planner-blank: color-mix(in srgb, #49a986 48%, var(--md-surface));
+    --planner-sheet: color-mix(in srgb, var(--rf-modified) var(--bench-sheet-tint), var(--md-surface));
+    --planner-blank: color-mix(in srgb, var(--rf-incidental) var(--bench-blank-tint), var(--md-surface));
     max-width: none;
     width: 100%;
     height: 100%;
@@ -2121,13 +2146,14 @@ button:active {
 }
 .planner-options button { font-size: 15px; letter-spacing: normal; }
 .planner-options button[aria-pressed="true"] {
-    border-color: var(--planner-accent);
-    box-shadow: inset 0 0 0 1px var(--planner-accent);
+    border-color: var(--bench-fill);
+    box-shadow: inset 0 0 0 1px var(--bench-fill);
     background: var(--planner-active);
 }
 .planner-options b { display: block; }
+#guide-edges b { color: var(--bench-cut); }
 #stock-options button { display: flex; flex-direction: column; text-align: left; gap: 3px; }
-#stock-options span { font-size: 13px; font-weight: 650; color: var(--planner-accent); }
+#stock-options span { font-size: 13px; font-weight: 650; color: var(--bench-fill); }
 #stock-options [aria-pressed="true"] span::before { content: "✓ "; }
 
 .planner-detail {
@@ -2139,15 +2165,15 @@ button:active {
     gap: 18px;
 }
 .planner-detail p { margin-block: 9px; padding-top: 9px; border-top: 1px solid var(--rf-border); }
-.planner-detail b, .planner-detail strong { display: block; color: var(--planner-accent); }
+.planner-detail b, .planner-detail strong { display: block; color: var(--bench-cut); }
 .planner-detail strong { font-size: 24px; }
 
 .planner-body svg { width: 100%; display: block; height: 110px; }
 .planner-detail svg { height: 220px; }
 .planner-body svg text { text-anchor: middle; fill: var(--rf-text); font-size: 14px; font-weight: 650; }
-.planner-body svg line { stroke: var(--planner-accent); }
-.planner-body svg circle { fill: var(--planner-accent); }
-.planner-body svg .stock-number { stroke: var(--planner-accent); fill: var(--md-surface); }
+.planner-body svg line { stroke: var(--bench-cut); }
+.planner-body svg circle { fill: var(--bench-cut); }
+.planner-body svg .stock-number { stroke: var(--bench-cut); fill: var(--md-surface); }
 .planner-body svg rect { stroke: var(--bench-muted); }
 .stock-sheet { fill: var(--planner-sheet); }
 .stock-blank { fill: var(--planner-blank); }

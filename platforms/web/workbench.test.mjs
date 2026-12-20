@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachWorkbench, benchPlan } from './workshop.mjs';
+import { attachWorkbench, benchPlan, workbenchInk } from './workshop.mjs';
 
 const job = {
     horizontalPiece: { outside_length: 17.25 }, verticalPiece: { outside_length: 13.25 },
@@ -186,4 +187,22 @@ test('reopening starts at the progress and rails even after scrolling to clear',
     open(job);
     assert.equal(field('bench-content').scrollTop, 0);
     assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
+});
+
+test('Workbench inks preserve distinct palette choices with contrast on tinted rows', () => {
+    const presets = JSON.parse(readFileSync(new URL('../../core/data/presets.json', import.meta.url), 'utf8'));
+    const colors = Object.values(presets.colors.palette).map(value => '#' + value);
+    for (const dark of [true, false]) {
+        const inks = colors.map(hex => workbenchInk(hex, dark));
+        assert.equal(new Set(inks).size, colors.length);
+        for (const ink of inks) {
+            const [r,g,b] = ink.match(/[0-9]+/g).map(channel => {
+                const v = Number(channel) / 255;
+                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            const light = r * 0.2126 + g * 0.7152 + b * 0.0722;
+            const ratio = dark ? (light + .05) / (.05 + .05) : (.80 + .05) / (light + .05);
+            assert.ok(ratio >= 4.5, ink);
+        }
+    }
 });

@@ -760,7 +760,7 @@
 
     <script type="module">
         import { attachMatPlanner } from './mat-planner.mjs?v=20260923-phase5';
-        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, measurementParser } from './workshop.mjs?v=20260923-phase5';
+        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, measurementParser, workbenchInk } from './workshop.mjs?v=20260923-phase5';
         console.log('Script module starting...');
 
         import init, {
@@ -1153,14 +1153,14 @@
         // a --rf-* CSS variable (getCssVarName) that the listed elements use.
         // Descriptions say what the color changes on the web.
         const SEMANTIC_CATEGORIES = [
-            { key: 'primary', name: 'Primary', desc: 'Buttons, view/unit toggles, form focus', default: 'blue' },
+            { key: 'primary', name: 'Primary', desc: 'Buttons, toggles, focus and Workbench selections', default: 'blue' },
             { key: 'secondary', name: 'Secondary', desc: 'Section headers', default: 'darkCyan' },
-            { key: 'success', name: 'Success', desc: 'Depth clearance OK, unlocked state', default: 'green' },
+            { key: 'success', name: 'Success', desc: 'Depth clearance OK, unlocked state and completed cuts', default: 'green' },
             { key: 'warning', name: 'Warning', desc: 'Validation warnings', default: 'orange' },
             { key: 'error', name: 'Error', desc: 'Depth shortfall, errors, delete actions', default: 'flagRed' },
-            { key: 'modified', name: 'Modified', desc: 'Values changed from defaults', default: 'yellow' },
-            { key: 'cutDimension', name: 'Cut Dimension', desc: 'Results: measurements to cut', default: 'redOrange' },
-            { key: 'incidental', name: 'Incidental', desc: 'Results: reference dimensions', default: 'teal' },
+            { key: 'modified', name: 'Modified', desc: 'Changed values and mat offcuts', default: 'yellow' },
+            { key: 'cutDimension', name: 'Cut Dimension', desc: 'Cut measurements and mat cut lines', default: 'redOrange' },
+            { key: 'incidental', name: 'Incidental', desc: 'Reference dimensions and retained mat blanks', default: 'teal' },
             { key: 'materialProperty', name: 'Material Property', desc: 'Results: material info', default: 'airForceBlue' },
         ];
 
@@ -2694,6 +2694,10 @@
                     // Map category key to CSS variable name
                     const cssVarName = getCssVarName(cat.key);
                     root.style.setProperty(cssVarName, colorInfo.hex);
+                    if (['primary', 'success', 'cutDimension'].includes(cat.key)) {
+                        root.style.setProperty(cssVarName + '-on-light', workbenchInk(colorInfo.hex, false));
+                        root.style.setProperty(cssVarName + '-on-dark', workbenchInk(colorInfo.hex, true));
+                    }
                 }
             });
         }
