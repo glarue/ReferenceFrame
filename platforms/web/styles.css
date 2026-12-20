@@ -777,6 +777,7 @@ input::placeholder {
 
 /* Results area */
 .results {
+    font-variant-numeric: tabular-nums;
     background: var(--md-surface-container);
     padding: 12px;
     border-radius: var(--md-shape-extra-small);
@@ -1106,6 +1107,7 @@ input::placeholder {
 }
 
 .data-value {
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-size: 13px;
     font-weight: 700;
