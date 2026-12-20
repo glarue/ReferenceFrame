@@ -38,6 +38,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 | Module | Responsibility |
 |---|---|
 | `frame.rs` | `FrameDesign` (every input, in inches) and derived dimensions: opening, rabbet, matboard, fitted component sizes, depth stack, cut list, total wood |
+| `workshop.rs` | `WorkshopSummary` for one validated design, including cut quantities, fitted sizes, offsets and wood allowances. `fit_existing_frame` previews a candidate from measured dimensions. |
 | `constraints.rs` | Input-constraint policy (`apply_input_constraints`): the one place both platforms clamp input; each clamp returns a user-facing, unit-aware notice |
 | `validation.rs` | `validate_design`: errors/warnings for whatever is still out of range, against a user-editable `ValidationConfig` |
 | `conversions.rs`, `input_parser.rs` | inches/mm conversion; fraction, decimal, and mm formatting; parsing input like `12 3/4` |
@@ -102,11 +103,18 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
   `docs/plans/PHOTO_PREVIEW_PLAN.md`.
 - **Assembly clearance.** `assembly_margin` undersizes the parts that drop into
   the rabbet (glazing, backing, mat outer edge) to a "cut to fit" size. The
-  exact rabbet opening is still what the diagrams draw.
+  exact rabbet opening is still what the diagrams draw. Mat cuts start at
+  the trimmed outer edges. A fitted panel must extend past the visible opening
+  for rabbet and sight-size frames. Errors block cut sheets, warnings allow them.
+- **Bottom weighting.** `mat_bottom_weight` shifts the window up in inches.
+  The top visible border loses that amount and the bottom gains it.
+  Missing values in older designs mean zero. The opening, outside and mat
+  window dimensions stay fixed. The cut offsets and artwork origin move.
 - **Shareable URLs.** A design is packed into a fixed-point binary payload,
   base64url-encoded, and carried in `?d=`.
-  - The current format is **v2** (39 bytes; adds frame style and float reveal).
-  - Links in formats v0 and v1 still decode.
+  - Centered designs retain v2 (39 bytes). A nonzero mat shift adds a
+    three-byte field and uses v3 (42 bytes). The decoder accepts v0 through v3.
+    Artwork images stay out of the payload.
   - New fields are appended and the version bumped.
   - Both platforms encode links: web share links, and the QR code in the
     PDFs. Only the web app opens them.
@@ -114,18 +122,23 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 ## Platforms
 
 **Web (`platforms/web/`).**
-- The UI is `index.html`: a single file of inline JS importing `pkg/referenceframe_wasm.js`, plus `styles.css`.
+- `index.html` loads `pkg/referenceframe_wasm.js` and `workshop.mjs`. The
+  latter owns the fit controls, checklist and session edits. Both clients
+  use the Rust summary for measurements and format them locally.
+  `core/tests/workshop_cases.json` supplies fixtures for both bridges.
 - `storage.js` handles localStorage (saved configs, history, settings) and has Node tests in `storage.test.mjs`.
-- `sw.js` is the service worker (network-first for app files).
+- `sw.js` is the service worker (network-first for app files). Activation prunes only obsolete ReferenceFrame caches.
 - PDF export uses jsPDF and svg2pdf.js from a CDN.
 
 **iOS (`platforms/mobile/`).**
 - Flutter, with the `lib/` layout:
   - `state/design_state.dart`: the app state, which wraps the bridge
+  - `state/session_edits.dart` retains up to 40 edits and the current snapshot. Referenced temporary artwork survives undo and redo.
+  - `state/backup.dart` validates iOS v3 backups with the bridge. `state/storage.dart` stages artwork and writes preferences with rollback on reported failure. See `docs/BACKUPS.md` in the mobile repo.
   - `screens/`, `widgets/`, `services/`: export, colors, haptics, artwork images (`photo_store.dart`), the one-time App Store rating request (`review_prompt.dart`)
   - `lib/src/rust/`: the generated bindings (don't edit)
 - `frame_preview.dart` draws the live animated preview natively. Every other diagram comes from the core SVG.
-- `photo_preview_screen.dart` is the framed-artwork preview (core presentation SVG over a native image layer). It reuses the shared wood picker sheet and Wood Grain setting rather than duplicating them.
+- `photo_preview_screen.dart` is the framed-artwork preview (core presentation SVG over a native image layer). A temporary pin compares wood, mat colour and crop while the user holds Compare.
 
 ## Build, test, release
 
@@ -133,19 +146,19 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 |---|---|
 | Core tests (unit + edge + golden SVG + doctests) | `cd core && cargo test` |
 | Palette/preset drift check | `python3 scripts/check_presets_drift.py` |
-| Web storage tests | `node --test platforms/web/storage.test.mjs` |
+| Web tests after building WASM | `node --test platforms/web/*.test.mjs` |
 | Build WASM (always from the repo root; output only to `platforms/web/pkg/`) | `./build_wasm.sh` |
 | Local web server (`:8887`, WASM MIME + no-cache) | `cd platforms/web && python3 serve.py` |
 | iOS dev run (rebuilds Rust when core/bridge sources or `presets.json` change) | `cd platforms/mobile && ./rebuild.sh run` |
 | Regenerate Dart bindings after bridge API changes | `cd platforms/mobile && flutter_rust_bridge_codegen generate` |
-| Mobile tests | `cd platforms/mobile && flutter test` and `cd rust && cargo test` |
+| Mobile tests on macOS | `cd platforms/mobile && bash scripts/check_mobile.sh` |
 
 **CI (root repo, GitHub Actions).**
 - `test.yml` runs on every push and PR: core tests, the drift check, and the storage tests.
 - `deploy.yml` runs on push to `main`:
   1. It reuses `test.yml` and deploys only if the tests pass.
-  2. It builds the WASM with a pinned wasm-pack.
-  3. It stamps the commit SHA into the deployed copy of `index.html` (every `?v=`) and `sw.js` (cache names).
+  2. It builds the WASM with a pinned wasm-pack and runs the full Node suite.
+  3. It stamps the commit SHA into five asset URLs in `index.html` and the matching precache URLs and cache names in `sw.js`.
   4. It publishes to GitHub Pages. The Pages source must stay set to **GitHub Actions**.
 
 **Versioning.**

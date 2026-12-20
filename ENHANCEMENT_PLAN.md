@@ -1,5 +1,9 @@
 # ReferenceFrame Enhancement Plan
 
+> For the implementation of bottom weighting, undo and redo, fit and
+> workbench tools, see the [workshop plan](docs/plans/WORKSHOP_PLAN.md).
+> The status markers below describe the earlier review.
+
 **Date:** 2026-06-21
 **Scope:** New features and forward-looking refactors for usability & maintainability
 **Method:** Multi-agent review — 6 parallel subsystem surveys → consolidation/dedup → 69 independent adversarial assessments (each candidate verified against source for "already done? actually feasible? actually worth it?").

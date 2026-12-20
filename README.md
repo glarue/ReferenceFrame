@@ -18,7 +18,9 @@ A picture-frame design calculator for woodworkers, built on a shared Rust core.
   - traditional **rabbet**, where the lip overlaps the art
   - **sight-size**, where the opening equals the art and the lip holds oversized glazing and backing
   - float frames are planned (`FLOAT_FRAME_PLAN.md`)
-- **Mats:** symmetric or separate top/bottom and side widths, with configurable overlap.
+- **Mats** support separate horizontal and vertical borders and configurable overlap. Bottom weighting shifts the window up without changing the outer size.
+- **Fit an existing frame** previews borders from a visible opening or outside measurements. Enter the moulding width first when measuring the outside.
+- **Workbench** tracks individual cuts in large type. Changing the cut plan clears the checks. Undo and redo keep up to 40 design edits in the current session.
 - **Assembly clearance:** "cut to fit" sizes for glazing, backing, and the mat's outer edge.
 - **Joinery and hanging:**
   - spline (corner key) slot planning
@@ -42,15 +44,22 @@ A picture-frame design calculator for woodworkers, built on a shared Rust core.
 | Live animated preview, pinch-zoom/pan, diagram detail levels | — | yes |
 | Haptics, native share sheet, custom defaults at launch | — | yes |
 
-Share links use a compact binary format: currently **v2**, 39 bytes, base64url
-in the `?d=` parameter. Links in the older v0 and v1 formats still decode.
+On iOS, pin a look in the artwork preview and hold **Compare** to see it again.
+Use **Saved Data** to export an iOS backup or restore one from Files. Merge adds
+missing items. Replace asks before overwriting the library. A backup can contain
+artwork images and should be kept private. Web backups use a different format.
+
+Share links carry base64url design data in `?d=`. Centered designs use v2
+(39 bytes). Bottom-weighted mats use v3 (42 bytes) and need a web reader that
+understands the shift. The web reader still opens v0 through v2 links. The
+links and QR codes omit artwork images.
 
 ## Architecture
 
 ```
 core/                   Pure Rust business logic + SVG generation (all platforms)
   data/presets.json     Single source of truth: defaults, presets, limits, palette
-platforms/web/          Web app: index.html + styles.css + wasm_bindings/ (WASM wrapper)
+platforms/web/          Web app: index.html + workshop.mjs + styles.css + wasm_bindings/ (WASM wrapper)
 platforms/mobile/       Flutter iOS app (separate git repo): lib/, rust/ (FFI bridge), ios/ (Fastlane)
 hooks/                  Shared commit-msg hook (conventional commits)
 scripts/                check_presets_drift.py (cross-platform SSOT check, runs in CI)
@@ -73,14 +82,14 @@ git config core.hooksPath hooks/
 
 **Core** (all platforms):
 ```bash
-cd core && cargo test          # unit + edge-case + golden SVG + doctests
+cargo test --manifest-path core/Cargo.toml  # unit + edge-case + golden SVG + doctests
 python3 scripts/check_presets_drift.py
 ```
 
 **Web:**
 ```bash
 ./build_wasm.sh                              # always from the repo root → platforms/web/pkg/
-node --test platforms/web/storage.test.mjs   # storage.js tests
+node --test platforms/web/*.test.mjs         # includes built WASM
 cd platforms/web && python3 serve.py         # http://localhost:8887
 ```
 
@@ -88,7 +97,7 @@ cd platforms/web && python3 serve.py         # http://localhost:8887
 ```bash
 cd platforms/mobile
 ./rebuild.sh run      # rebuilds Rust when core/bridge sources change, then flutter run
-flutter test          # Dart tests; `cd rust && cargo test` for the bridge
+bash scripts/check_mobile.sh  # macOS host, including the Rust bridge
 ```
 
 ## Tech Stack
