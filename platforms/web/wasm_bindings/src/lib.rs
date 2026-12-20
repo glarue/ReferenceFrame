@@ -311,6 +311,17 @@ impl WasmFrameDesign {
         referenceframe_core::workshop::fit_json(&self.inner, height, width, outside, config_json.as_deref(), use_mm)
     }
 
+    /// Workbench asks for these thumbnails only when its dialog opens.
+    #[wasm_bindgen(js_name = "getWorkbenchArt")]
+    pub fn get_workbench_art(&self, species: String) -> String {
+        use referenceframe_core::visualization::{workbench_art_json, WoodRender};
+        let wood = WoodRender {
+            species, variant: None, tone: Default::default(), lod: Default::default(),
+            depth: Default::default(), reshuffle: 0,
+        };
+        workbench_art_json(&self.inner, &wood, None)
+    }
+
     /// One set of measured results for the form, exports and checklist.
     #[wasm_bindgen(js_name = "getWorkshopSummary")]
     pub fn get_workshop_summary(&self, saw_margin: f64, error_margin: f64, config_json: Option<String>, use_mm: bool) -> String {

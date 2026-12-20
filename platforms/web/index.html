@@ -2339,7 +2339,7 @@
         };
         const updateBenchJob = attachWorkbench({
             ...workshopUI,
-            getArt: () => JSON.parse(currentDesign.getWorkbenchArt()),
+            getArt: () => JSON.parse(currentDesign.getWorkbenchArt(document.getElementById('wood-species').value || 'generic')),
             woodName: () => document.getElementById('wood-species').selectedOptions[0]?.textContent,
         });
         attachFit({

@@ -27,3 +27,23 @@ for (const c of JSON.parse(read('../../core/tests/workshop_cases.json'))) {
         }
     });
 }
+
+test('workbench artwork uses the actual species and unrounded dimensions', () => {
+    for (const width of [8, 8.00001]) {
+        const design = new WasmFrameDesign(8, width);
+        try {
+            const art = JSON.parse(design.getWorkbenchArt('red_oak'));
+            const other = JSON.parse(design.getWorkbenchArt('cherry'));
+            const parts = width === 8 ? ['square'] : ['horizontal', 'vertical'];
+            assert.deepEqual(Object.keys(art).filter(k => ['square', 'horizontal', 'vertical'].includes(k)), parts);
+            for (const part of parts) {
+                assert.match(art[part], /^<svg/);
+                assert.notEqual(art[part], other[part]);
+            }
+            assert.match(art.frame, /^<svg/);
+            assert.equal(art.glazing, other.glazing);
+        } finally {
+            design.free();
+        }
+    }
+});
