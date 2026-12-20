@@ -224,6 +224,16 @@ impl FrameDesign {
         ((h - m).max(0.0), (w - m).max(0.0))
     }
 
+    /// Distances from the trimmed mat edges to the window, in inches.
+    pub fn mat_cuts(&self) -> MatCuts {
+        let hidden = self.rabbet_width - self.xy_assembly_margin();
+        MatCuts {
+            top: self.mat_width_top_bottom + hidden,
+            bottom: self.mat_width_top_bottom + hidden,
+            sides: self.mat_width_sides + hidden,
+        }
+    }
+
     /// Calculate dimensions of the opening cut in the matboard
     ///
     /// If no_artwork_margin is true, returns full artwork dimensions
@@ -343,6 +353,13 @@ pub struct FramePiece {
 pub struct CutList {
     pub horizontal_pieces: Vec<FramePiece>,
     pub vertical_pieces: Vec<FramePiece>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct MatCuts {
+    pub top: f64,
+    pub bottom: f64,
+    pub sides: f64,
 }
 
 #[cfg(test)]

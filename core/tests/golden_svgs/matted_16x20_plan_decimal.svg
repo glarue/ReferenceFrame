@@ -79,18 +79,18 @@
   </g>
   <g id="mat-cut-geom">
     <g class="dimension">
-      <line x1="139.38" y1="486.54" x2="139.38" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="140.71" y1="486.54" x2="140.71" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
       <line x1="190.66" y1="486.54" x2="190.66" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
-        <polygon points="139.38,580.00 145.38,581.88 145.38,578.12" fill="#f3722c" data-arrow="true"/>
-        <line x1="145.38" y1="580.00" x2="184.66" y2="580.00" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="140.71,580.00 146.71,581.88 146.71,578.12" fill="#f3722c" data-arrow="true"/>
+        <line x1="146.71" y1="580.00" x2="184.66" y2="580.00" stroke="#f3722c" stroke-width="0.75"/>
         <polygon points="190.66,580.00 184.66,578.12 184.66,581.88" fill="#f3722c" data-arrow="true"/>
-      <rect x="137.38" y="605.00" width="129.58" height="15.00" fill="#FFFFFF" stroke="none"/>
-          <polygon points="139.38,580.00 145.38,581.88 145.38,578.12" fill="#f3722c" data-arrow="true"/>
+      <rect x="138.71" y="605.00" width="134.94" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="140.71,580.00 146.71,581.88 146.71,578.12" fill="#f3722c" data-arrow="true"/>
           <polygon points="190.66,580.00 184.66,578.12 184.66,581.88" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
   <g id="mat-cut-labels">
-      <text transform="translate(139.38, 609.25)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(139.38, 624.85)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2.375" (2" visible)</text>
+      <text transform="translate(140.71, 609.25)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
+      <text transform="translate(140.71, 624.85)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2.3125" (2" visible)</text>
   </g>
 </svg>

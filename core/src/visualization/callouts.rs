@@ -83,7 +83,8 @@ pub fn generate_plan_callouts(
         if let Some(mat_opening) = &geometry.mat_opening {
             // Mat cut WIDTH (horizontal dimension, uses left/right borders)
             let mat_visible_sides = design.mat_width_sides;
-            let mat_cut_width = mat_visible_sides + design.rabbet_width;
+            let cuts = design.mat_cuts();
+            let mat_cut_width = cuts.sides;
             // Use the pre-computed extent when available (two-pass: geometry/plan.rs chose the side
             // before thumbnail placement so the decision is consistent with what was reserved).
             // Fall back to choose_mat_cut_extent for callers that didn't go through from_design.
@@ -92,7 +93,7 @@ pub fn generate_plan_callouts(
             } else {
                 PlanViewGeometry::choose_mat_cut_extent(
                     &geometry.frame_inner,
-                    &geometry.content_area,
+                    &geometry.fitted_mat(design),
                     mat_opening,
                     &geometry.annotation_bounds.occupied_rects(),
                     style,
@@ -111,7 +112,7 @@ pub fn generate_plan_callouts(
             // Mat cut HEIGHT (vertical dimension, uses top/bottom borders) - only if different from width
             let mat_visible_tb = design.mat_width_top_bottom;
             if (mat_visible_tb - mat_visible_sides).abs() > MAT_DIMENSION_TOLERANCE {
-                let mat_cut_height = mat_visible_tb + design.rabbet_width;
+                let mat_cut_height = cuts.top;
                 callouts.push(DimensionCallout::new(
                     mat_cut_height,
                     format!("Mat Cut: {} ({} visible)",
@@ -120,8 +121,8 @@ pub fn generate_plan_callouts(
                     DimensionType::MatCutHeight,  // Use MatCutHeight which has Side::Left preference
                     // Place extent at frame_outer.left() so extension lines stay in the left
                     // margin and don't cross through the frame corner material.
-                    // Y span: content_area.top() → mat_opening.top() = mat_cut_height * scale.
-                    Point::new(geometry.frame_outer.left() - frame_half_stroke, geometry.content_area.top()),
+                    // Y span: fitted_mat.top() → mat_opening.top() = mat_cut_height * scale.
+                    Point::new(geometry.frame_outer.left() - frame_half_stroke, geometry.fitted_mat(design).top()),
                     Point::new(geometry.frame_outer.left() - frame_half_stroke, mat_opening.top() + mat_half_stroke),
                 ));
             }
@@ -331,11 +332,14 @@ fn test_asymmetric_mat_callout_coords() {
     let width_callout  = callouts.iter().find(|c| c.dimension_type == DimensionType::MatCutWidth);
 
     let scale = geo.scale;
-    let mat_cut_height = design.mat_width_top_bottom + design.rabbet_width; // 3.375"
-    let mat_cut_width  = design.mat_width_sides + design.rabbet_width;      // 1.875"
+    let mat_cut_height = 3.3125; // 3 + 3/8 − 1/16 clearance
+    let mat_cut_width = 1.8125;
 
     let hc = height_callout.expect("MatCutHeight callout must be present for asymmetric mat");
     let wc = width_callout.expect("MatCutWidth callout must be present");
+
+    assert_eq!(wc.value, mat_cut_width);
+    assert_eq!(hc.value, mat_cut_height);
 
     // Height callout: vertical span should equal mat_cut_height * scale (± stroke)
     let h_span = (hc.extent_end.y - hc.extent_start.y).abs();

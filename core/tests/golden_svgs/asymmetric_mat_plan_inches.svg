@@ -79,30 +79,30 @@
   </g>
   <g id="mat-cut-geom">
     <g class="dimension">
-      <line x1="147.77" y1="465.56" x2="147.77" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="149.48" y1="465.56" x2="149.48" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
       <line x1="213.29" y1="465.56" x2="213.29" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
-        <polygon points="147.77,580.00 153.77,581.88 153.77,578.12" fill="#f3722c" data-arrow="true"/>
-        <line x1="153.77" y1="580.00" x2="207.29" y2="580.00" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="149.48,580.00 155.48,581.88 155.48,578.12" fill="#f3722c" data-arrow="true"/>
+        <line x1="155.48" y1="580.00" x2="207.29" y2="580.00" stroke="#f3722c" stroke-width="0.75"/>
         <polygon points="213.29,580.00 207.29,578.12 207.29,581.88" fill="#f3722c" data-arrow="true"/>
-      <rect x="145.77" y="605.00" width="125.30" height="15.00" fill="#FFFFFF" stroke="none"/>
-          <polygon points="147.77,580.00 153.77,581.88 153.77,578.12" fill="#f3722c" data-arrow="true"/>
+      <rect x="147.48" y="605.00" width="130.65" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="149.48,580.00 155.48,581.88 155.48,578.12" fill="#f3722c" data-arrow="true"/>
           <polygon points="213.29,580.00 207.29,578.12 207.29,581.88" fill="#f3722c" data-arrow="true"/>
     </g>
     <g class="dimension">
-      <line x1="123.48" y1="91.04" x2="104.73" y2="91.04" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="123.48" y1="92.75" x2="104.73" y2="92.75" stroke="#f3722c" stroke-width="0.5"/>
       <line x1="123.48" y1="170.19" x2="104.73" y2="170.19" stroke="#f3722c" stroke-width="0.5"/>
-        <polygon points="108.73,91.04 106.86,97.04 110.61,97.04" fill="#f3722c" data-arrow="true"/>
-        <line x1="108.73" y1="97.04" x2="108.73" y2="164.19" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="108.73,92.75 106.86,98.75 110.61,98.75" fill="#f3722c" data-arrow="true"/>
+        <line x1="108.73" y1="98.75" x2="108.73" y2="164.19" stroke="#f3722c" stroke-width="0.75"/>
         <polygon points="108.73,170.19 110.61,164.19 106.86,164.19" fill="#f3722c" data-arrow="true"/>
-      <rect x="67.43" y="18.01" width="17.60" height="143.79" fill="#FFFFFF" stroke="none"/>
-          <polygon points="108.73,91.04 106.86,97.04 110.61,97.04" fill="#f3722c" data-arrow="true"/>
+      <rect x="67.43" y="8.15" width="17.60" height="154.50" fill="#FFFFFF" stroke="none"/>
+          <polygon points="108.73,92.75 106.86,98.75 110.61,98.75" fill="#f3722c" data-arrow="true"/>
           <polygon points="108.73,170.19 110.61,164.19 106.86,164.19" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
   <g id="mat-cut-labels">
-      <text transform="translate(147.77, 609.25)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(147.77, 624.85)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 3/8" (2" visible)</text>
-      <text transform="rotate(90 84.03 159.80)" x="84.03" y="164.35" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">Mat Cut:</text>
-      <text transform="rotate(90 68.43 159.80)" x="68.43" y="164.35" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">2 7/8" (2 1/2" visible)</text>
+      <text transform="translate(149.48, 609.25)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
+      <text transform="translate(149.48, 624.85)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 5/16" (2" visible)</text>
+      <text transform="rotate(90 84.03 160.66)" x="84.03" y="165.21" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">Mat Cut:</text>
+      <text transform="rotate(90 68.43 160.66)" x="68.43" y="165.21" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">2 13/16" (2 1/2" visible)</text>
   </g>
 </svg>

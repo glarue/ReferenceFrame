@@ -175,8 +175,8 @@ pub enum DimensionType {
     FrameOutsideHeight,
     FrameInsideWidthInterior,  // Inside width shown inside the frame opening
     FrameInsideHeightInterior, // Inside height shown inside the frame opening
-    MatCutWidth,      // Total mat cut width (visible + rabbet) - shown on bottom
-    MatCutHeight,     // Total mat cut height (visible + rabbet) - shown on left when different
+    MatCutWidth,      // Total mat cut width (visible + rabbet − clearance) - shown on bottom
+    MatCutHeight,     // Total mat cut height (visible + rabbet − clearance) - shown on left when different
 
     // Section view dimensions
     TotalStackHeight,

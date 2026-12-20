@@ -1,5 +1,5 @@
 <svg viewBox="0 0 800.00 600.00" xmlns="http://www.w3.org/2000/svg">
-  <g id="plan-view" transform="translate(46.58, 11.65) scale(0.8750)">
+  <g id="plan-view" transform="translate(44.24, 11.65) scale(0.8750)">
   <g id="geometry">
     <rect x="273.76" y="71.00" width="252.47" height="214.72" stroke="#333333" stroke-width="2.5" fill="none"/>
     <rect x="287.92" y="85.16" width="224.16" height="186.41" stroke="#333333" stroke-width="2.5" fill="none"/>
@@ -81,13 +81,13 @@
   <g id="mat-cut-geom">
     <g class="dimension">
       <line x1="492.45" y1="255.69" x2="492.45" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
-      <line x1="515.62" y1="255.69" x2="515.62" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="515.03" y1="255.69" x2="515.03" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
         <polygon points="492.45,307.72 498.45,309.60 498.45,305.85" fill="#f3722c" data-arrow="true"/>
-        <line x1="498.45" y1="307.72" x2="509.62" y2="307.72" stroke="#f3722c" stroke-width="0.75"/>
-        <polygon points="515.62,307.72 509.62,305.85 509.62,309.60" fill="#f3722c" data-arrow="true"/>
-      <rect x="490.45" y="332.72" width="125.30" height="15.00" fill="#FFFFFF" stroke="none"/>
+        <line x1="498.45" y1="307.72" x2="509.03" y2="307.72" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="515.03,307.72 509.03,305.85 509.03,309.60" fill="#f3722c" data-arrow="true"/>
+      <rect x="490.45" y="332.72" width="130.65" height="15.00" fill="#FFFFFF" stroke="none"/>
           <polygon points="492.45,307.72 498.45,309.60 498.45,305.85" fill="#f3722c" data-arrow="true"/>
-          <polygon points="515.62,307.72 509.62,305.85 509.62,309.60" fill="#f3722c" data-arrow="true"/>
+          <polygon points="515.03,307.72 509.03,305.85 509.03,309.60" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
   <g id="corner-detail">
@@ -124,7 +124,7 @@
   </g>
   <g id="mat-cut-labels">
       <text transform="translate(492.45, 336.97)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(492.45, 352.57)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 3/8" (2" visible)</text>
+      <text transform="translate(492.45, 352.57)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 5/16" (2" visible)</text>
   </g>
 </g>
   <g id="section-view" transform="translate(0.00, 180.93) scale(1.0000)">

@@ -93,19 +93,19 @@
   </g>
   <g id="mat-cut-geom">
     <g class="dimension">
-      <line x1="281.16" y1="260.74" x2="281.16" y2="317.70" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="281.77" y1="260.74" x2="281.77" y2="317.70" stroke="#f3722c" stroke-width="0.5"/>
       <line x1="304.95" y1="260.74" x2="304.95" y2="317.70" stroke="#f3722c" stroke-width="0.5"/>
-        <polygon points="281.16,313.70 287.16,315.57 287.16,311.82" fill="#f3722c" data-arrow="true"/>
-        <line x1="287.16" y1="313.70" x2="298.95" y2="313.70" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="281.77,313.70 287.77,315.57 287.77,311.82" fill="#f3722c" data-arrow="true"/>
+        <line x1="287.77" y1="313.70" x2="298.95" y2="313.70" stroke="#f3722c" stroke-width="0.75"/>
         <polygon points="304.95,313.70 298.95,311.82 298.95,315.57" fill="#f3722c" data-arrow="true"/>
-      <rect x="279.16" y="338.70" width="125.30" height="15.00" fill="#FFFFFF" stroke="none"/>
-          <polygon points="281.16,313.70 287.16,315.57 287.16,311.82" fill="#f3722c" data-arrow="true"/>
+      <rect x="279.77" y="338.70" width="130.65" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="281.77,313.70 287.77,315.57 287.77,311.82" fill="#f3722c" data-arrow="true"/>
           <polygon points="304.95,313.70 298.95,311.82 298.95,315.57" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
   <g id="mat-cut-labels">
-      <text transform="translate(281.16, 342.95)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(281.16, 358.55)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 3/8" (2" visible)</text>
+      <text transform="translate(281.77, 342.95)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
+      <text transform="translate(281.77, 358.55)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 5/16" (2" visible)</text>
   </g>
   <g id="overlay-card">
     <rect x="620.85" y="71.00" width="247.06" height="106.00" fill="#FFFFFF" stroke="#999" stroke-width="0.75" rx="4"/>

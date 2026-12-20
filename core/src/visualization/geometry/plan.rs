@@ -1,6 +1,14 @@
 use super::*;
 
 impl PlanViewGeometry {
+    /// Keep the seat geometry intact. Only the mat cut arrows start at the
+    /// trimmed edges, inset from the rabbet seat by the XY clearance.
+    pub(crate) fn fitted_mat(&self, design: &FrameDesign) -> Rect {
+        let m = design.xy_assembly_margin() * self.scale;
+        let r = self.content_area;
+        Rect::new(r.x + m, r.y + m, r.width - 2.0 * m, r.height - 2.0 * m)
+    }
+
     /// Build all rectangles from pre-computed scale and origin.
     ///
     /// When `display_dims` is `None`, dimensions come directly from the design
@@ -332,7 +340,7 @@ impl PlanViewGeometry {
             geo.mat_opening.as_ref().map(|mat_opening| {
                 Self::choose_mat_cut_extent(
                     &geo.frame_inner,
-                    &geo.content_area,
+                    &geo.fitted_mat(design),
                     mat_opening,
                     &cd_occupied,
                     style,
@@ -389,7 +397,7 @@ impl PlanViewGeometry {
             geo.mat_opening.as_ref().map(|mat_opening| {
                 Self::choose_mat_cut_extent(
                     &geo.frame_inner,
-                    &geo.content_area,
+                    &geo.fitted_mat(design),
                     mat_opening,
                     &cd_occupied,
                     style,

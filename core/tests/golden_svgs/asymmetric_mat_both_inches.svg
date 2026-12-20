@@ -1,5 +1,5 @@
 <svg viewBox="0 0 800.00 600.00" xmlns="http://www.w3.org/2000/svg">
-  <g id="plan-view" transform="translate(55.25, 24.51) scale(0.8527)">
+  <g id="plan-view" transform="translate(62.13, 32.67) scale(0.8302)">
   <g id="geometry">
     <rect x="280.54" y="71.00" width="238.91" height="214.72" stroke="#333333" stroke-width="2.5" fill="none"/>
     <rect x="292.64" y="83.10" width="214.72" height="190.53" stroke="#333333" stroke-width="2.5" fill="none"/>
@@ -81,22 +81,22 @@
   <g id="mat-cut-geom">
     <g class="dimension">
       <line x1="482.42" y1="246.38" x2="482.42" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
-      <line x1="511.90" y1="246.38" x2="511.90" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="511.14" y1="246.38" x2="511.14" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
         <polygon points="482.42,307.72 488.42,309.60 488.42,305.85" fill="#f3722c" data-arrow="true"/>
-        <line x1="488.42" y1="307.72" x2="505.90" y2="307.72" stroke="#f3722c" stroke-width="0.75"/>
-        <polygon points="511.90,307.72 505.90,305.85 505.90,309.60" fill="#f3722c" data-arrow="true"/>
-      <rect x="480.42" y="332.72" width="125.30" height="15.00" fill="#FFFFFF" stroke="none"/>
+        <line x1="488.42" y1="307.72" x2="505.14" y2="307.72" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="511.14,307.72 505.14,305.85 505.14,309.60" fill="#f3722c" data-arrow="true"/>
+      <rect x="480.42" y="332.72" width="130.65" height="15.00" fill="#FFFFFF" stroke="none"/>
           <polygon points="482.42,307.72 488.42,309.60 488.42,305.85" fill="#f3722c" data-arrow="true"/>
-          <polygon points="511.90,307.72 505.90,305.85 505.90,309.60" fill="#f3722c" data-arrow="true"/>
+          <polygon points="511.14,307.72 505.14,305.85 505.14,309.60" fill="#f3722c" data-arrow="true"/>
     </g>
     <g class="dimension">
-      <line x1="273.29" y1="78.56" x2="254.54" y2="78.56" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="273.29" y1="79.32" x2="254.54" y2="79.32" stroke="#f3722c" stroke-width="0.5"/>
       <line x1="273.29" y1="114.09" x2="254.54" y2="114.09" stroke="#f3722c" stroke-width="0.5"/>
-        <polygon points="258.54,78.56 256.67,84.56 260.42,84.56" fill="#f3722c" data-arrow="true"/>
-        <line x1="258.54" y1="84.56" x2="258.54" y2="108.09" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="258.54,79.32 256.67,85.32 260.42,85.32" fill="#f3722c" data-arrow="true"/>
+        <line x1="258.54" y1="85.32" x2="258.54" y2="108.09" stroke="#f3722c" stroke-width="0.75"/>
         <polygon points="258.54,114.09 260.42,108.09 256.67,108.09" fill="#f3722c" data-arrow="true"/>
-      <rect x="217.24" y="-16.28" width="17.60" height="143.79" fill="#FFFFFF" stroke="none"/>
-          <polygon points="258.54,78.56 256.67,84.56 260.42,84.56" fill="#f3722c" data-arrow="true"/>
+      <rect x="217.24" y="-26.61" width="17.60" height="154.50" fill="#FFFFFF" stroke="none"/>
+          <polygon points="258.54,79.32 256.67,85.32 260.42,85.32" fill="#f3722c" data-arrow="true"/>
           <polygon points="258.54,114.09 260.42,108.09 256.67,108.09" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
@@ -134,12 +134,12 @@
   </g>
   <g id="mat-cut-labels">
       <text transform="translate(482.42, 336.97)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(482.42, 352.57)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 3/8" (2" visible)</text>
-      <text transform="rotate(90 233.84 125.52)" x="233.84" y="130.07" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">Mat Cut:</text>
-      <text transform="rotate(90 218.24 125.52)" x="218.24" y="130.07" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">2 7/8" (2 1/2" visible)</text>
+      <text transform="translate(482.42, 352.57)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 5/16" (2" visible)</text>
+      <text transform="rotate(90 233.84 125.89)" x="233.84" y="130.44" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">Mat Cut:</text>
+      <text transform="rotate(90 218.24 125.89)" x="218.24" y="130.44" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">2 13/16" (2 1/2" visible)</text>
   </g>
 </g>
-  <g id="section-view" transform="translate(0.00, 181.05) scale(1.0000)">
+  <g id="section-view" transform="translate(0.00, 181.16) scale(1.0000)">
     <g id="section-content" transform="translate(0.00, 0)">
 <g id="section-geometry">
     <rect x="347.18" y="279.30" width="177.22" height="17.58" stroke="#333333" stroke-width="0.5" fill="#B8D4E3"/>
@@ -197,11 +197,11 @@
   </g>
   </g>
   <g id="legend">
-    <rect x="224.50" y="396.32" width="12" height="12" fill="#8B6914" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(244.50, 406.32)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Frame</text>
-    <rect x="288.00" y="396.32" width="12" height="12" fill="#B8D4E3" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(308.00, 406.32)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Glazing</text>
-    <rect x="362.50" y="396.32" width="12" height="12" fill="#F5F0E1" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(382.50, 406.32)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Matboard</text>
-    <rect x="442.50" y="396.32" width="12" height="12" fill="#E8E8E8" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(462.50, 406.32)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Artwork</text>
-    <rect x="517.00" y="396.32" width="12" height="12" fill="#A0A0A0" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(537.00, 406.32)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Backing</text>
+    <rect x="224.50" y="396.26" width="12" height="12" fill="#8B6914" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(244.50, 406.26)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Frame</text>
+    <rect x="288.00" y="396.26" width="12" height="12" fill="#B8D4E3" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(308.00, 406.26)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Glazing</text>
+    <rect x="362.50" y="396.26" width="12" height="12" fill="#F5F0E1" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(382.50, 406.26)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Matboard</text>
+    <rect x="442.50" y="396.26" width="12" height="12" fill="#E8E8E8" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(462.50, 406.26)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Artwork</text>
+    <rect x="517.00" y="396.26" width="12" height="12" fill="#A0A0A0" stroke="#333333" stroke-width="0.5"/>    <text transform="translate(537.00, 406.26)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10px">Backing</text>
   </g>
 </g>
 </svg>

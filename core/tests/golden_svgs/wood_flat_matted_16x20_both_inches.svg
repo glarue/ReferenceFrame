@@ -1,5 +1,5 @@
 <svg viewBox="0 0 800.00 600.00" xmlns="http://www.w3.org/2000/svg">
-  <g id="plan-view" transform="translate(46.58, 11.65) scale(0.8750)">
+  <g id="plan-view" transform="translate(44.24, 11.65) scale(0.8750)">
   <g id="wood"><clipPath id="wg4db07425-c0"><path d="M0,0l252.5,0 -14.2,14.2 -224.1,0z"/></clipPath><g transform="matrix(1,0,0,1,273.8,71)"><g clip-path="url(#wg4db07425-c0)"><rect x="-20" y="-5" width="292.5" height="24.2" fill="#81511F"/></g></g><clipPath id="wg4db07425-c1"><path d="M0,0l214.7,0 -14.1,14.2 -186.4,0z"/></clipPath><g transform="matrix(0,1,-1,0,526.2,71)"><g clip-path="url(#wg4db07425-c1)"><rect x="-20" y="-5" width="254.7" height="24.2" fill="#81511F"/><rect x="-20" y="-5" width="254.7" height="24.2" fill="#000" fill-opacity="0.05"/></g></g><clipPath id="wg4db07425-c2"><path d="M0,0l252.5,0 -14.2,14.2 -224.1,0z"/></clipPath><g transform="matrix(-1,0,0,-1,526.2,285.7)"><g clip-path="url(#wg4db07425-c2)"><rect x="-20" y="-5" width="292.5" height="24.2" fill="#81511F"/></g></g><clipPath id="wg4db07425-c3"><path d="M0,0l214.7,0 -14.1,14.2 -186.4,0z"/></clipPath><g transform="matrix(0,-1,1,0,273.8,285.7)"><g clip-path="url(#wg4db07425-c3)"><rect x="-20" y="-5" width="254.7" height="24.2" fill="#81511F"/><rect x="-20" y="-5" width="254.7" height="24.2" fill="#000" fill-opacity="0.05"/></g></g><line x1="273.8" y1="71" x2="287.9" y2="85.2" stroke="#000" stroke-opacity="0.45" stroke-width="0.8"/><line x1="526.2" y1="71" x2="512.1" y2="85.2" stroke="#000" stroke-opacity="0.45" stroke-width="0.8"/><line x1="526.2" y1="285.7" x2="512.1" y2="271.6" stroke="#000" stroke-opacity="0.45" stroke-width="0.8"/><line x1="273.8" y1="285.7" x2="287.9" y2="271.6" stroke="#000" stroke-opacity="0.45" stroke-width="0.8"/><linearGradient id="wg4db07425-ist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.32"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="wg4db07425-isl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.32"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><rect x="287.9" y="85.2" width="224.2" height="2.7" fill="url(#wg4db07425-ist)"/><rect x="287.9" y="85.2" width="2.7" height="186.4" fill="url(#wg4db07425-isl)"/></g>
   <g id="geometry">
     <rect x="273.76" y="71.00" width="252.47" height="214.72" stroke="#333333" stroke-width="2.5" fill="none"/>
@@ -79,13 +79,13 @@
   <g id="mat-cut-geom">
     <g class="dimension">
       <line x1="492.45" y1="255.69" x2="492.45" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
-      <line x1="515.62" y1="255.69" x2="515.62" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="515.03" y1="255.69" x2="515.03" y2="311.72" stroke="#f3722c" stroke-width="0.5"/>
         <polygon points="492.45,307.72 498.45,309.60 498.45,305.85" fill="#f3722c" data-arrow="true"/>
-        <line x1="498.45" y1="307.72" x2="509.62" y2="307.72" stroke="#f3722c" stroke-width="0.75"/>
-        <polygon points="515.62,307.72 509.62,305.85 509.62,309.60" fill="#f3722c" data-arrow="true"/>
-      <rect x="490.45" y="332.72" width="125.30" height="15.00" fill="#FFFFFF" stroke="none"/>
+        <line x1="498.45" y1="307.72" x2="509.03" y2="307.72" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="515.03,307.72 509.03,305.85 509.03,309.60" fill="#f3722c" data-arrow="true"/>
+      <rect x="490.45" y="332.72" width="130.65" height="15.00" fill="#FFFFFF" stroke="none"/>
           <polygon points="492.45,307.72 498.45,309.60 498.45,305.85" fill="#f3722c" data-arrow="true"/>
-          <polygon points="515.62,307.72 509.62,305.85 509.62,309.60" fill="#f3722c" data-arrow="true"/>
+          <polygon points="515.03,307.72 509.03,305.85 509.03,309.60" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
   <g id="corner-detail">
@@ -122,7 +122,7 @@
   </g>
   <g id="mat-cut-labels">
       <text transform="translate(492.45, 336.97)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(492.45, 352.57)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 3/8" (2" visible)</text>
+      <text transform="translate(492.45, 352.57)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 5/16" (2" visible)</text>
   </g>
 </g>
   <g id="section-view" transform="translate(0.00, 180.93) scale(1.0000)">

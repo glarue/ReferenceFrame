@@ -80,19 +80,19 @@
   </g>
   <g id="mat-cut-geom">
     <g class="dimension">
-      <line x1="282.47" y1="258.69" x2="282.47" y2="315.27" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="283.07" y1="258.69" x2="283.07" y2="315.27" stroke="#f3722c" stroke-width="0.5"/>
       <line x1="306.01" y1="258.69" x2="306.01" y2="315.27" stroke="#f3722c" stroke-width="0.5"/>
-        <polygon points="282.47,311.27 288.47,313.15 288.47,309.40" fill="#f3722c" data-arrow="true"/>
-        <line x1="288.47" y1="311.27" x2="300.01" y2="311.27" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="283.07,311.27 289.07,313.15 289.07,309.40" fill="#f3722c" data-arrow="true"/>
+        <line x1="289.07" y1="311.27" x2="300.01" y2="311.27" stroke="#f3722c" stroke-width="0.75"/>
         <polygon points="306.01,311.27 300.01,309.40 300.01,313.15" fill="#f3722c" data-arrow="true"/>
-      <rect x="280.47" y="336.27" width="186.62" height="15.00" fill="#FFFFFF" stroke="none"/>
-          <polygon points="282.47,311.27 288.47,313.15 288.47,309.40" fill="#f3722c" data-arrow="true"/>
+      <rect x="281.07" y="336.27" width="186.62" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="283.07,311.27 289.07,313.15 289.07,309.40" fill="#f3722c" data-arrow="true"/>
           <polygon points="306.01,311.27 300.01,309.40 300.01,313.15" fill="#f3722c" data-arrow="true"/>
     </g>
   </g>
   <g id="mat-cut-labels">
-      <text transform="translate(282.47, 340.52)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
-      <text transform="translate(282.47, 356.12)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">60.3 mm (50.8 mm visible)</text>
+      <text transform="translate(283.07, 340.52)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Mat Cut:</text>
+      <text transform="translate(283.07, 356.12)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">58.7 mm (50.8 mm visible)</text>
   </g>
 </g>
   <g id="section-view" transform="translate(5.31, 186.32) scale(0.9867)">
