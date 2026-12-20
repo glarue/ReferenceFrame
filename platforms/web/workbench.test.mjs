@@ -45,7 +45,7 @@ test('combine rails only when unrounded long points match, omit absent panels', 
     assert.equal(benchPlan({ ...bare, verticalPiece: { outside_length: 17.25 + 1e-10 } }).length, 2);
 });
 
-test('each button tap advances one cut or takes back one when full', () => {
+test('pairs cycle through empty, partial, full and empty without clearing other cuts', () => {
     const { open, row, field } = setup();
     open(job);
     for (const id of ['horizontal', 'vertical']) {
@@ -57,7 +57,14 @@ test('each button tap advances one cut or takes back one when full', () => {
         assert.match(button['aria-label'], /1 of 2 cut. Mark one/);
         button.click();
         assert.equal(button.dataset.progress, 'complete');
-        assert.match(button['aria-label'], /2 of 2 cut. Undo one/);
+        assert.match(button['aria-label'], /2 of 2 cut. Clear this row/);
+        button.click();
+        assert.equal(button.dataset.progress, 'empty');
+        assert.deepEqual(button.children.at(-1).children.map(n => n.className), ['', '']);
+        assert.match(button['aria-label'], /0 of 2 cut. Mark one/);
+        field('bench-undo').click();
+        assert.equal(button.dataset.progress, 'complete');
+        button.click();
         button.click();
         assert.equal(button.dataset.progress, 'partial');
     }
@@ -67,6 +74,23 @@ test('each button tap advances one cut or takes back one when full', () => {
     assert.equal(field('bench-rows').children.at(-1).children.at(-1), 'Top 2 · Bottom 2.625 · Sides 2.3125');
     row('matWindow').click();
     assert.equal(row('matWindow').dataset.progress, 'empty');
+});
+
+test('resetting a full square preserves other rows and undo restores all four', () => {
+    const { open, field, row } = setup();
+    open(square);
+    row('backing').click();
+    const rails = row('square');
+    for (let i = 0; i < 5; i++) rails.click();
+    assert.equal(rails.dataset.progress, 'empty');
+    assert.match(rails['aria-label'], /0 of 4 cut/);
+    assert.equal(row('backing').dataset.progress, 'complete');
+    assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
+    field('bench-undo').click();
+    assert.equal(rails.dataset.progress, 'complete');
+    assert.equal(field('bench-progress').textContent, '5 of 8 cuts done');
+    field('bench-undo').click();
+    assert.match(rails['aria-label'], /3 of 4 cut/);
 });
 
 test('square fills four segments in order, undo restores a clear and the previous cut', () => {

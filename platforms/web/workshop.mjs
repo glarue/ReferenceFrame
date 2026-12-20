@@ -39,8 +39,8 @@ function benchKey(d) {
     return JSON.stringify(measurements);
 }
 
-// Each tap records one cut, or takes one back from a completed set. A clear
-// gets the same single undo step, even when it affects several rows.
+// Advance one piece at a time, then clear the completed row in one step.
+// Undo restores the previous counts for either a row reset or a full clear.
 export class BenchProgress {
     constructor(rows) {
         this.rows = rows;
@@ -59,7 +59,8 @@ export class BenchProgress {
 
     tap(index) {
         this.remember();
-        this.counts[index] += this.counts[index] === this.rows[index].qty ? -1 : 1;
+        const count = this.counts[index];
+        this.counts[index] = count === this.rows[index].qty ? 0 : count + 1;
     }
 
     clear() {
@@ -163,7 +164,7 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
             else if (id === 'matWindow') hint.textContent = summary.matBottomWeight
                 ? `Raised ${fmt(summary.matBottomWeight)}` : 'Centered';
             else hint.textContent = `${fmt(thickness)} thick`;
-            const action = full ? 'Undo one cut' : 'Mark one cut';
+            const action = full ? 'Clear this row' : 'Mark one cut';
             const info = qty === 1 ? hint.textContent + ', ' : '';
             row.setAttribute('aria-label', `${name}, ${value}, ${info}${status}. ${action}`);
         };
