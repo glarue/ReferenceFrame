@@ -46,12 +46,14 @@ impl PlanViewGeometry {
             inner_h * scale,
         );
 
-        // Mat geometry (if mat is present)
+        // Weighting moves the artwork and window together. The seat, frame
+        // and physical borders retain their scale even when an axis breaks.
+        let shift_y = design.mat_shift() * scale;
         let mat_opening = if design.has_mat() {
             let (mat_opening_height, mat_opening_width) = design.get_mat_opening_dimensions();
 
             // When display overrides are active, compress mat opening by the same
-            // amount as artwork (mat_opening = artwork + 2*mat_overlap).
+            // amount as artwork (mat_opening = artwork - 2*mat_overlap).
             let (mat_open_w, mat_open_h) = if let Some((disp_art_w, disp_art_h, _, _)) = display_dims {
                 (mat_opening_width  - (design.artwork_width  - disp_art_w),
                  mat_opening_height - (design.artwork_height - disp_art_h))
@@ -63,7 +65,7 @@ impl PlanViewGeometry {
             let mat_opening_scaled_h = mat_open_h * scale;
 
             let opening_x = frame_inner.x + (frame_inner.width - mat_opening_scaled_w) / 2.0;
-            let opening_y = frame_inner.y + (frame_inner.height - mat_opening_scaled_h) / 2.0;
+            let opening_y = frame_inner.y + (frame_inner.height - mat_opening_scaled_h) / 2.0 - shift_y;
             Some(Rect::new(opening_x, opening_y, mat_opening_scaled_w, mat_opening_scaled_h))
         } else {
             None
@@ -90,7 +92,7 @@ impl PlanViewGeometry {
         let artwork = if design.has_mat() {
             Rect::new(
                 content_area.x + (content_area.width - artwork_scaled_w) / 2.0,
-                content_area.y + (content_area.height - artwork_scaled_h) / 2.0,
+                content_area.y + (content_area.height - artwork_scaled_h) / 2.0 - shift_y,
                 artwork_scaled_w,
                 artwork_scaled_h,
             )

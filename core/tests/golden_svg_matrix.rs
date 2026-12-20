@@ -27,6 +27,7 @@ fn base_design() -> FrameDesign {
         artwork_width: 8.0,
         artwork_height: 10.0,
         mat_width_top_bottom: 0.0,
+        mat_bottom_weight: 0.0,
         mat_width_sides: 0.0,
         mat_overlap: 0.125,
         rabbet_width: 0.375,
@@ -144,6 +145,13 @@ fn matted_16x20() -> FrameDesign {
         rabbet_width: 0.375,
         rabbet_depth: 0.375,
         ..base_design()
+    }
+}
+
+fn bottom_weighted_16x20() -> FrameDesign {
+    FrameDesign {
+        mat_bottom_weight: 0.5,
+        ..matted_16x20()
     }
 }
 
@@ -312,8 +320,9 @@ struct MatrixEntry {
 /// A representative subset also gets mm and decimal views, followed by
 /// sight-size, spline/hanging overlay, interference, portrait-canvas and wood cases.
 const MATRIX: &[MatrixEntry] = &[
-    // -- All designs x PlanOnly x inches (7) --
+    // -- All designs x PlanOnly x inches (8) --
     MatrixEntry { name: "standard_8x10_plan_inches",   design_fn: standard_8x10,   options_fn: opts_plan_inches },
+    MatrixEntry { name: "weighted_16x20_plan_inches",  design_fn: bottom_weighted_16x20, options_fn: opts_plan_inches },
     MatrixEntry { name: "matted_16x20_plan_inches",    design_fn: matted_16x20,    options_fn: opts_plan_inches },
     MatrixEntry { name: "wide_50x18_plan_inches",      design_fn: wide_50x18,      options_fn: opts_plan_inches },
     MatrixEntry { name: "tall_8x60_plan_inches",       design_fn: tall_8x60,       options_fn: opts_plan_inches },
@@ -489,6 +498,15 @@ fn opts_both_mm() -> DiagramOptions {
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+#[test]
+fn weighting_changes_neither_the_material_stack_nor_section_render() {
+    let opts = opts_section_inches();
+    assert_eq!(
+        generate_diagram(&bottom_weighted_16x20(), &opts).svg,
+        generate_diagram(&matted_16x20(), &opts).svg
+    );
+}
 
 #[test]
 fn golden_svg_matrix() {

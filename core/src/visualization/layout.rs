@@ -80,6 +80,14 @@ fn layout_side(
     let outermost_level = sorted.len().saturating_sub(1);
 
     for (level, (_, callout)) in sorted.iter().enumerate() {
+        // Top and bottom mat cuts cover disjoint spans of the same edge.
+        // Align their arrows unless the lower one must clear a corner inset.
+        let level = if callout.dimension_type == DimensionType::MatCutHeight
+            && geometry.corner_detail.is_none() {
+            0
+        } else {
+            level
+        };
         let offset = style.get_dimension_offset(level as u8);
 
         // Dimension line position: offset from frame edge along the primary axis

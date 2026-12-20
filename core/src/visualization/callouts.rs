@@ -82,9 +82,12 @@ pub fn generate_plan_callouts(
     if design.has_mat() {
         if let Some(mat_opening) = &geometry.mat_opening {
             // Mat cut WIDTH (horizontal dimension, uses left/right borders)
-            let mat_visible_sides = design.mat_width_sides;
+            let visible = design.visible_mat_borders();
             let cuts = design.mat_cuts();
-            let mat_cut_width = cuts.sides;
+            let weighted = design.mat_shift() > 0.0;
+            let cut_label = |name: &str, cut: f64, visible: f64| {
+                format!("{name} Cut: {} ({} visible)", fmt(cut), fmt(visible))
+            };
             // Use the pre-computed extent when available (two-pass: geometry/plan.rs chose the side
             // before thumbnail placement so the decision is consistent with what was reserved).
             // Fall back to choose_mat_cut_extent for callers that didn't go through from_design.
@@ -100,30 +103,34 @@ pub fn generate_plan_callouts(
                 )
             };
             callouts.push(DimensionCallout::new(
-                mat_cut_width,
-                format!("Mat Cut: {} ({} visible)",
-                    fmt(mat_cut_width),
-                    fmt(mat_visible_sides)),
+                cuts.sides,
+                cut_label(if weighted { "Side" } else { "Mat" }, cuts.sides, visible.sides),
                 DimensionType::MatCutWidth,
                 mat_cut_start,
                 mat_cut_end,
             ));
 
-            // Mat cut HEIGHT (vertical dimension, uses top/bottom borders) - only if different from width
-            let mat_visible_tb = design.mat_width_top_bottom;
-            if (mat_visible_tb - mat_visible_sides).abs() > MAT_DIMENSION_TOLERANCE {
-                let mat_cut_height = cuts.top;
+            // Both vertical offsets are measured from the trimmed mat edge,
+            // never the rabbet seat. Show both whenever weighting is active,
+            // even if one of them happens to match the side cut.
+            let fitted = geometry.fitted_mat(design);
+            let x = geometry.frame_outer.left() - frame_half_stroke;
+            if weighted || (visible.top - visible.sides).abs() > MAT_DIMENSION_TOLERANCE {
                 callouts.push(DimensionCallout::new(
-                    mat_cut_height,
-                    format!("Mat Cut: {} ({} visible)",
-                        fmt(mat_cut_height),
-                        fmt(mat_visible_tb)),
-                    DimensionType::MatCutHeight,  // Use MatCutHeight which has Side::Left preference
-                    // Place extent at frame_outer.left() so extension lines stay in the left
-                    // margin and don't cross through the frame corner material.
-                    // Y span: fitted_mat.top() → mat_opening.top() = mat_cut_height * scale.
-                    Point::new(geometry.frame_outer.left() - frame_half_stroke, geometry.fitted_mat(design).top()),
-                    Point::new(geometry.frame_outer.left() - frame_half_stroke, mat_opening.top() + mat_half_stroke),
+                    cuts.top,
+                    cut_label(if weighted { "Top" } else { "Mat" }, cuts.top, visible.top),
+                    DimensionType::MatCutHeight,
+                    Point::new(x, fitted.top()),
+                    Point::new(x, mat_opening.top() + mat_half_stroke),
+                ));
+            }
+            if weighted {
+                callouts.push(DimensionCallout::new(
+                    cuts.bottom,
+                    cut_label("Bottom", cuts.bottom, visible.bottom),
+                    DimensionType::MatCutHeight,
+                    Point::new(x, mat_opening.bottom() - mat_half_stroke),
+                    Point::new(x, fitted.bottom()),
                 ));
             }
         }
@@ -296,6 +303,49 @@ mod tests {
         // and should contain a decimal point or whole number with inch mark
         assert!(!frame_width_callout.label.contains('/'),
             "Decimal mode should not contain fractions, got: {}", frame_width_callout.label);
+    }
+
+    #[test]
+    fn weighted_mat_measures_both_ends_from_the_trimmed_edges() {
+        let style = DiagramStyle::default();
+        for tall in [false, true] {
+            let mut design = test_design();
+            if tall {
+                design.artwork_height = 100.0;
+            }
+            let render = |d: &FrameDesign| PlanViewGeometry::from_design(d, 800.0, 600.0, &style);
+            let plain = render(&design);
+            design.mat_bottom_weight = 0.5;
+            let g = render(&design);
+            let shift = 0.5 * g.scale;
+            assert_eq!(g.frame_outer, plain.frame_outer);
+            assert_eq!(g.frame_inner, plain.frame_inner);
+            assert_eq!(g.content_area, plain.content_area);
+            assert_eq!(g.artwork, plain.artwork.translated(0.0, -shift));
+            let window = g.mat_opening.unwrap();
+            assert_eq!(window, plain.mat_opening.unwrap().translated(0.0, -shift));
+            assert_eq!(g.use_axis_break_y, tall);
+            if tall {
+                assert!((plain.break_y_start - g.break_y_start - shift).abs() < 1e-6);
+                assert!(g.break_y_start > window.top() && g.break_y_end < window.bottom());
+            }
+
+            let calls = generate_plan_callouts(&design, &g, true, false, false, &style);
+            let find = |prefix: &str| calls.iter().find(|c| c.label.starts_with(prefix)).unwrap();
+            let top = find("Top Cut:");
+            let bottom = find("Bottom Cut:");
+            assert_eq!(top.value, 1.8125);
+            assert_eq!(bottom.value, 2.8125);
+            assert_eq!(find("Side Cut:").value, 2.3125);
+            assert!(bottom.label.contains("mm"));
+            let fitted = g.fitted_mat(&design);
+            assert_eq!(top.extent_start.y, fitted.top());
+            assert_eq!(bottom.extent_end.y, fitted.bottom());
+            for call in [top, bottom] {
+                let span = call.extent_end.y - call.extent_start.y - style.mat_stroke_width / 2.0;
+                assert!((span - call.value * g.scale).abs() < 1e-6);
+            }
+        }
     }
 
     #[test]

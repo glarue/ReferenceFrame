@@ -470,6 +470,27 @@ mod tests {
     }
 
     #[test]
+    fn bottom_weight_translates_the_crop_with_the_window_in_both_previews() {
+        let plain = test_design();
+        let weighted = FrameDesign { mat_bottom_weight: 0.375, ..plain.clone() };
+        let mut image = photo(500.0, 800.0, None);
+        image.fit.zoom = 1.5;
+        image.fit.center_y = 0.4;
+        let opts = PresentationOptions { photo: Some(image), ..opts() };
+        let preview = |d| preview_photo_layout(d, 400.0, 300.0, &DiagramStyle::default(), opts.photo.as_ref());
+        let framed = |d| generate_presentation(d, &opts).layout;
+        for (a, b) in [(preview(&plain), preview(&weighted)), (framed(&plain), framed(&weighted))] {
+            assert_eq!(a.px_per_in, b.px_per_in);
+            for (old, new) in [(a.window, b.window), (a.artwork, b.artwork), (a.photo.unwrap(), b.photo.unwrap())] {
+                assert_eq!((old.x, old.width, old.height), (new.x, new.width, new.height));
+                assert!((old.y - new.y - 0.375 * a.px_per_in).abs() < 1e-6);
+            }
+            assert!(inside(&b.window, &b.artwork));
+            assert!(inside(&b.artwork, &b.photo.unwrap()));
+        }
+    }
+
+    #[test]
     fn preview_layout_uses_the_mat_opening() {
         let d = test_design();
         let style = DiagramStyle::default();
