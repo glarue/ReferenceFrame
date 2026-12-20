@@ -53,6 +53,13 @@ jobs:
       - name: Build WASM bindings
         run: ./build_wasm.sh
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test web app against the deployment WASM
+        run: node --test platforms/web/*.test.mjs
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
