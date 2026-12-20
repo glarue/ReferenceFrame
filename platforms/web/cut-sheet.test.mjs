@@ -27,16 +27,17 @@ test('without a validated design, no printing, PDF library request or clipboard 
     assert.match(errors[2], /Calculate/);
 });
 
-for (const [style, top, sides, margin, metric] of [
+for (const [style, top, sides, margin, metric, shift = 0] of [
     ['rabbet', 2, 2, 1/16, false],
     ['rabbet', 1.5, 2, 0, true],
+    ['rabbet', 2, 2, 1/16, false, .25],
     ['rabbet', 0, 0, 1/16, false],
     ['sight_size', 0, 0, 1/16, true],
 ]) {
-    test(`cut sheet ${style} borders ${top}/${sides} margin ${margin}`, () => {
+    test(`cut sheet ${style} borders ${top}/${sides} margin ${margin} shift ${shift}`, () => {
         const design = new WasmFrameDesign(8, 12);
         Object.assign(design, {
-            frameStyle: style, matWidthTopBottom: top, matWidthSides: sides,
+            frameStyle: style, matBottomWeight: shift, matWidthTopBottom: top, matWidthSides: sides,
             matOverlap: 1/8, rabbetWidth: 3/8, assemblyMargin: margin,
         });
         const fmt = n => metric ? (n * 25.4).toFixed(2) + ' mm' : n + '"';
@@ -67,9 +68,30 @@ for (const [style, top, sides, margin, metric] of [
         assert.ok(rows.every(row => row.y < 258), 'text stays above the QR label');
         if (top === 2) {
             assert.deepEqual([h, w], [12.375, 16.375]);
-            assert.ok(text.includes('From cut edge (T/B): 2.3125"'));
-            assert.equal(values[values.indexOf('From edge T/B:') + 1], '2.3125"');
+            if (shift) {
+                assert.ok(text.includes('From cut edge (top): 2.0625"'));
+                assert.ok(text.includes('Visible border (bottom): 2.25"'));
+                assert.equal(values[values.indexOf('From edge bottom:') + 1], '2.5625"');
+            } else {
+                assert.ok(text.includes('From cut edge: 2.3125"'));
+                assert.equal(values[values.indexOf('From each edge:') + 1], '2.3125"');
+            }
         }
         design.free();
     });
 }
+
+test('a legacy configuration recenters a weighted mat', () => {
+    const configCode = html.slice(html.indexOf('function applyConfigToForm('), html.indexOf('function loadConfigIntoForm('));
+    const inputs = { 'mat-bottom-weight': .5 };
+    const context = {
+        document: { getElementById: () => ({}) },
+        setDimensionValue: (id, value) => { inputs[id] = value; },
+        setMatWidths() {},
+    };
+    runInNewContext(configCode, context);
+    context.applyConfigToForm({ mat_width: 2 });
+    assert.equal(inputs['mat-bottom-weight'], 0);
+    context.applyConfigToForm({ mat_width_tb: 2, mat_width_lr: 2, mat_bottom_weight: .25 });
+    assert.equal(inputs['mat-bottom-weight'], .25);
+});

@@ -183,6 +183,11 @@
                             <input type="hidden" id="mat-width-left">
                             <input type="hidden" id="mat-width-right">
                         </div>
+                        <div id="mat-shift-field" class="input-group" hidden>
+                            <label id="label-mat-bottom-weight" for="mat-bottom-weight">Raise mat window by</label>
+                            <input id="mat-bottom-weight" type="text" inputmode="decimal" aria-describedby="mat-shift-note">
+                            <small id="mat-shift-note">Moves the opening up, adding the same amount to the bottom border. Use 0 to center it.</small>
+                        </div>
                         <button type="button" id="fit-frame" class="btn-secondary" hidden>Fit an existing frame…</button>
                     </div>
                     <div class="inline-fields-row">
@@ -862,7 +867,7 @@
         const dimensionInputIds = [
             'artwork-height', 'artwork-width',
             'mat-width-single', 'mat-width-tb', 'mat-width-lr', 'mat-width-top', 'mat-width-bottom', 'mat-width-left', 'mat-width-right',
-            'mat-overlap', 'mat-overlap-separate',
+            'mat-overlap', 'mat-overlap-separate', 'mat-bottom-weight',
             'frame-width', 'frame-depth', 'glazing-thickness', 'matboard-thickness',
             'artwork-thickness', 'backing-thickness', 'rabbet-width', 'rabbet-depth',
             'assembly-margin', 'blade-width'
@@ -949,6 +954,7 @@
                 'mat-width-right': defaults.matWidth,
                 'mat-overlap': defaults.matOverlap,
                 'mat-overlap-separate': defaults.matOverlap,
+                'mat-bottom-weight': defaults.matBottomWeight ?? 0,
                 'frame-width': defaults.frameWidth,
                 'frame-depth': defaults.frameDepth,
                 'glazing-thickness': defaults.glazingThickness,
@@ -1475,6 +1481,7 @@
             'artwork_thickness': 'artwork-thickness',
             'backing_thickness': 'backing-thickness',
             'assembly_margin': 'assembly-margin',
+            'mat_bottom_weight': 'mat-bottom-weight',
             'artwork': 'artwork-height', // Generic artwork issues
         };
         
@@ -1520,6 +1527,7 @@
             rabbet_width: ['rabbet-width'],
             rabbet_depth: ['rabbet-depth'],
             mat_overlap: MAT_OVERLAP_FIELD_IDS,
+            mat_bottom_weight: ['mat-bottom-weight'],
         };
         // Clamped fields the user is still typing in; reflected on blur
         const pendingClampFields = new Set();
@@ -1591,8 +1599,9 @@
                 const unitMm = currentUnit === 'mm';
 
                 const matEnabled = document.getElementById('include-mat').checked;
-                document.getElementById('fit-frame').hidden =
-                    !matEnabled || document.getElementById('frame-style').value !== 'rabbet';
+                const useBorders = matEnabled && document.getElementById('frame-style').value === 'rabbet';
+                document.getElementById('fit-frame').hidden = !useBorders;
+                document.getElementById('mat-shift-field').hidden = !useBorders;
                 const separateBordersEnabled = document.getElementById('separate-mat-borders').checked;
                 const configJson = validationConfig?.toJson() ?? null;
                 const bladeWidth = getDimensionValue('blade-width');
@@ -1615,6 +1624,7 @@
                 design.matWidthSides = matEnabled ? getDimensionValue('mat-width-lr') : 0;
                 design.symmetricalMat = !separateBordersEnabled;
                 design.matOverlap = matEnabled ? getDimensionValue('mat-overlap') : 0;
+                design.matBottomWeight = useBorders ? getDimensionValue('mat-bottom-weight') : 0;
                 design.frameWidth = getDimensionValue('frame-width');
                 design.frameDepth = getDimensionValue('frame-depth');
                 design.glazingThickness = getDimensionValue('glazing-thickness');
@@ -1660,7 +1670,7 @@
                     seat: [matH, matW], fitted: [fitH, fitW], matOpening: [matOpenH, matOpenW],
                     horizontalPiece, verticalPiece, frameWidth, frameDepth, rabbetWidth, rabbetDepth,
                     depthRequired, depthClearance, assemblyMargin, totalWood,
-                    hasMat: includeMat, matWidthTopBottom, matWidthSides, matOverlap,
+                    hasMat: includeMat,
                     glazingThickness, matboardThickness, artworkThickness, backingThickness,
                 } = summary;
 
@@ -1768,7 +1778,6 @@
                     <tr class="cut-dimension-row"><td>Cut to fit</td><td>${formatDisplay(fitH, unitMm)}</td><td>${formatDisplay(fitW, unitMm)}</td></tr>
                     <tr class="incidental-row"><td>Rabbet seat</td><td>${formatDisplay(matH, unitMm)}</td><td>${formatDisplay(matW, unitMm)}</td></tr>`;
                 if (includeMat) {
-                    const { top: matCutTB, sides: matCutLR } = summary.matCuts;
                     html += `<h3 class="section-header">`;
                     html += `<span class="material-symbols-outlined">layers</span>`;
                     html += `Matboard, glazing & backing`;
@@ -1787,37 +1796,16 @@
                     // Mat widths below table
                     html += `<div class="data-grid" style="margin-top: 12px; padding: 0;">`;
 
-                    // Show separate T/B and L/R only when values actually differ
-                    const matWidthsDiffer = Math.abs(matWidthTopBottom - matWidthSides) > 0.001;
-                    if (separateBordersEnabled && matWidthsDiffer) {
-                        html += `<div class="data-item incidental">`;
-                        html += `<span class="data-label">Visual Width (T/B)</span>`;
-                        html += `<span class="data-value">${formatDisplay(matWidthTopBottom, unitMm)}</span>`;
-                        html += `</div>`;
-                        html += `<div class="data-item incidental">`;
-                        html += `<span class="data-label">Visual Width (L/R)</span>`;
-                        html += `<span class="data-value">${formatDisplay(matWidthSides, unitMm)}</span>`;
-                        html += `</div>`;
-                        html += `<div class="data-item cut-dimension">`;
-                        html += `<span class="data-label">From cut edge (T/B)</span>`;
-                        html += `<span class="data-value">${formatDisplay(matCutTB, unitMm)}</span>`;
-                        html += `</div>`;
-                        html += `<div class="data-item cut-dimension">`;
-                        html += `<span class="data-label">From cut edge (L/R)</span>`;
-                        html += `<span class="data-value">${formatDisplay(matCutLR, unitMm)}</span>`;
-                        html += `</div>`;
-                    } else {
-                        // Symmetrical mat - show single values
-                        html += `<div class="data-item incidental">`;
-                        html += `<span class="data-label">Visual Width</span>`;
-                        html += `<span class="data-value">${formatDisplay(matWidthTopBottom, unitMm)}</span>`;
-                        html += `</div>`;
-                        html += `<div class="data-item cut-dimension">`;
-                        html += `<span class="data-label">From cut edge</span>`;
-                        html += `<span class="data-value">${formatDisplay(matCutTB, unitMm)}</span>`;
-                        html += `</div>`;
+                    for (const [edge, visible, cut] of borderRows(summary)) {
+                        const suffix = edge ? ` (${edge})` : '';
+                        html += `<div class="data-item incidental">
+                            <span class="data-label">Visible border${suffix}</span>
+                            <span class="data-value">${formatDisplay(visible, unitMm)}</span>
+                        </div><div class="data-item cut-dimension">
+                            <span class="data-label">From cut edge${suffix}</span>
+                            <span class="data-value">${formatDisplay(cut, unitMm)}</span>
+                        </div>`;
                     }
-
                     html += `</div>`;
                     html += `</div>`;
                 } else {
@@ -2098,6 +2086,7 @@
             setDimensionValue('artwork-height', defaults.artworkHeight);
             setDimensionValue('artwork-width', defaults.artworkWidth);
             setMatWidths(defaults.matWidth, defaults.matWidth, defaults.matOverlap, false);
+            setDimensionValue('mat-bottom-weight', defaults.matBottomWeight ?? 0);
             setDimensionValue('frame-width', defaults.frameWidth);
             setDimensionValue('frame-depth', defaults.frameDepth);
             setDimensionValue('glazing-thickness', defaults.glazingThickness);
@@ -2144,6 +2133,7 @@
             const unit = currentUnit === 'mm' ? 'mm' : 'inches';
             const labels = {
                 'label-artwork': `Dimensions <span class="text-muted">(${unit})</span>`,
+                'label-mat-bottom-weight': `Raise mat window by <span class="text-muted">(${unit})</span>`,
                 'label-mat-width': `Mat Borders <span class="text-muted">(${unit})</span>`,
                 'label-mat-overlap': `Mat Overlap <span class="text-muted">(${unit})</span>`,
                 'label-frame-width': `Frame Width <span class="text-muted">(${unit})</span>`,
@@ -2461,7 +2451,11 @@
             }
             const tb = formatDisplay(design.mat_width_top_bottom, metric);
             const lr = formatDisplay(design.mat_width_sides, metric);
-            output.textContent = `Visible mat borders · Top and bottom ${tb} · Left and right ${lr}`;
+            const shift = design.mat_bottom_weight || 0;
+            const vertical = shift
+                ? `Top ${formatDisplay(design.mat_width_top_bottom - shift, metric)} · Bottom ${formatDisplay(design.mat_width_top_bottom + shift, metric)}`
+                : `Top and bottom ${tb}`;
+            output.textContent = `Visible mat borders · ${vertical} · Left and right ${lr}`;
             apply.disabled = false;
             return design;
         }
@@ -2486,6 +2480,7 @@
             event.preventDefault();
             const design = previewFit();
             if (!design) return;
+            setDimensionValue('mat-bottom-weight', design.mat_bottom_weight ?? 0);
             setMatWidths(design.mat_width_top_bottom, design.mat_width_sides, design.mat_overlap,
                 !design.symmetrical_mat);
             closeDialog('fit-modal');
@@ -2987,6 +2982,7 @@
                 const matLr = (params.mat_width_sides != null) ? params.mat_width_sides : params.mat_width;
                 const separateBorders = Math.abs(matTb - matLr) > 0.001;
                 setMatWidths(matTb, matLr, params.mat_overlap, separateBorders);
+                setDimensionValue('mat-bottom-weight', params.mat_bottom_weight ?? 0);
                 setDimensionValue('frame-width', params.frame_width);
                 setDimensionValue('frame-depth', params.frame_depth);
                 setDimensionValue('glazing-thickness', params.glazing_thickness);
@@ -3587,6 +3583,17 @@
             };
         }
 
+        // Keep measured window offsets separate from visible border widths.
+        function borderRows(d) {
+            const { top, bottom, sides } = d.matCuts;
+            if (d.matBottomWeight > 0) {
+                return [['top', d.matVisibleTop, top], ['bottom', d.matVisibleBottom, bottom],
+                    ['L/R', d.matWidthSides, sides]];
+            }
+            if (Math.abs(top - sides) < 1e-9) return [['', d.matVisibleTop, top]];
+            return [['T/B', d.matVisibleTop, top], ['L/R', d.matWidthSides, sides]];
+        }
+
         // Add text content to PDF with compact 3-column layout. Reads only the
         // export snapshot (see capturePdfSnapshot), never the live form.
         function addTextContent(pdf, startY, snap) {
@@ -3723,8 +3730,9 @@
             addLabelValue('Rabbet seat:', pair(d.seat), 2);
             if (d.hasMat) {
                 addLabelValue('Mat window:', pair(d.matOpening), 2, 'orange', true);
-                addLabelValue('From edge T/B:', fmt(d.matCuts.top), 2);
-                addLabelValue('From edge L/R:', fmt(d.matCuts.sides), 2);
+                for (const [edge, , cut] of borderRows(d)) {
+                    addLabelValue(edge ? `From edge ${edge}:` : 'From each edge:', fmt(cut), 2);
+                }
                 addLabelValue('Overlap:', fmt(d.matOverlap), 2);
             }
             addSpace(2);
@@ -3790,10 +3798,11 @@
             lines.push(`  Rabbet seat: ${pair(d.seat)}`);
             if (d.hasMat) {
                 lines.push(`  Mat window: ${pair(d.matOpening)}`);
-                lines.push(`  From cut edge (T/B): ${fmt(d.matCuts.top)}`);
-                lines.push(`  From cut edge (L/R): ${fmt(d.matCuts.sides)}`);
-                lines.push(`  Visible border (T/B): ${fmt(d.matWidthTopBottom)}`);
-                lines.push(`  Visible border (Sides): ${fmt(d.matWidthSides)}`);
+                for (const [edge, visible, cut] of borderRows(d)) {
+                    const suffix = edge ? ` (${edge})` : '';
+                    lines.push(`  From cut edge${suffix}: ${fmt(cut)}`);
+                    lines.push(`  Visible border${suffix}: ${fmt(visible)}`);
+                }
                 lines.push(`  Overlap: ${fmt(d.matOverlap)}`);
             }
             lines.push('');
@@ -3974,6 +3983,7 @@
                 assembly_margin: getDimensionValue('assembly-margin'),
                 blade_width: getDimensionValue('blade-width'),
                 mat_overlap: getDimensionValue('mat-overlap'),
+                mat_bottom_weight: getDimensionValue('mat-bottom-weight'),
                 include_mat: document.getElementById('include-mat').checked
             };
         }
@@ -4020,6 +4030,7 @@
                 for (const id of MAT_OVERLAP_FIELD_IDS) setDimensionValue(id, overlap);
             }
 
+            setIfNumber('mat-bottom-weight', config.mat_bottom_weight ?? 0);
             setIfNumber('frame-width', config.frame_width);
             setIfNumber('frame-depth', config.frame_depth);
             setIfNumber('glazing-thickness', config.glazing_thickness);
@@ -4071,6 +4082,7 @@
                 rabbet_depth: design.rabbet_depth,
                 assembly_margin: design.assembly_margin,
                 mat_overlap: design.mat_overlap,
+                mat_bottom_weight: design.mat_bottom_weight ?? 0,
                 frame_style: design.frame_style || 'rabbet',
                 blade_width: getDimensionValue('blade-width'), // keep current; not in FrameDesign
                 include_mat: (design.mat_width_top_bottom > 0 || design.mat_width_sides > 0)

@@ -26,7 +26,7 @@ test('fit preview and cancellation preserve the design, apply commits one full-p
         document: { getElementById: field }, currentUnit: 'inches',
         currentDesign: design, DimensionInput, mmToInches, validationConfig: null,
         formatDisplay: value => String(value), closeDialog() {},
-        setMatWidths: (...values) => edits.push(values), calculate: () => updates++,
+        setDimensionValue() {}, setMatWidths: (...values) => edits.push(values), calculate: () => updates++,
     };
     runInNewContext(code, context);
     const form = field('fit-form');
