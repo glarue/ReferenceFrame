@@ -387,6 +387,7 @@
                         <div class="results-actions">
                             <input type="text" id="pdf-title" class="pdf-title-input" placeholder="PDF title (optional)">
                             <button class="reset-btn" onclick="loadDefaults()">Reset</button>
+                            <button class="reset-btn" id="open-bench" disabled>Workbench</button>
                             <button class="reset-btn" onclick="copySummary()" id="copy-summary" title="Copy a plain-text cut list to the clipboard">📋 Copy</button>
                             <button class="reset-btn" onclick="printDesign()" id="print-btn" title="Print or save as PDF via the browser (works offline)">Print</button>
                             <button class="reset-btn" onclick="exportPdf()" id="export-pdf-btn">Export PDF</button>
@@ -407,6 +408,19 @@
         <footer class="app-footer">
             ReferenceFrame <span id="app-version"></span>
         </footer>
+
+        <div class="modal-overlay" id="bench-modal">
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bench-title">
+                <div class="bench-heading">
+                    <h3 id="bench-title">Workbench</h3>
+                    <span id="bench-progress" role="status"></span>
+                    <button type="button" id="bench-close">Done</button>
+                </div>
+                <div id="bench-rows"></div>
+                <p class="modal-description">Checks stay in this tab until you change the design or reload.</p>
+                <button class="secondary" id="bench-clear" type="button">Clear checks</button>
+            </div>
+        </div>
 
         <div class="modal-overlay" id="fit-modal">
             <form class="modal" id="fit-form" role="dialog" aria-modal="true" aria-labelledby="fit-title">
@@ -1631,12 +1645,14 @@
                     `;
                     document.getElementById('results').innerHTML =
                         '<span class="text-warning">Cannot calculate - fix validation errors above</span>';
+                    updateBenchJob(null);
                     return;
                 }
 
                 invalidDesign = null;
                 currentDesign = design;
                 currentSummary = summary;
+                updateBenchJob(summary);
                 const {
                     artwork: [artworkHeight, artworkWidth],
                     inside: [insideH, insideW], outside: [outsideH, outsideW],
@@ -2058,6 +2074,7 @@
                 // Don't free design - we keep it in currentDesign for PDF export
             } catch (e) {
                 currentSummary = null;
+                updateBenchJob(null);
                 currentDesign?.free();
                 currentDesign = null;
                 console.error('Calculation error:', e);
@@ -2303,6 +2320,97 @@
                     first.focus();
                 }
             }
+        });
+
+        // A workbench is local to the current physical job. Display units,
+        // warnings and appearance can change without invalidating a cut.
+        function benchPlan(d) {
+            const rows = [
+                ['Top', d.horizontalPiece.outside_length],
+                ['Bottom', d.horizontalPiece.outside_length],
+                ['Left', d.verticalPiece.outside_length],
+                ['Right', d.verticalPiece.outside_length],
+            ];
+            if (d.glazingThickness > 0) rows.push(['Glazing', d.fitted]);
+            if (d.backingThickness > 0) rows.push(['Backing', d.fitted]);
+            if (d.hasMat) rows.push(['Mat exterior', d.fitted], ['Mat window', d.matOpening]);
+            return rows;
+        }
+
+        function benchKey(d) {
+            if (!d) return null;
+            const { validation, ...measurements } = d;
+            return JSON.stringify(measurements);
+        }
+
+        let benchJob = null;
+        const benchChecks = new Set();
+        const benchOpen = document.getElementById('open-bench');
+        const benchRows = document.getElementById('bench-rows');
+        const benchClear = document.getElementById('bench-clear');
+
+        function updateBenchJob(summary) {
+            const next = benchKey(summary);
+            if (benchJob !== next) benchChecks.clear();
+            benchJob = next;
+            benchOpen.disabled = !summary;
+        }
+
+        function updateBenchProgress() {
+            document.getElementById('bench-progress').textContent =
+                `${benchChecks.size} of ${benchRows.querySelectorAll('input').length} cut`;
+            benchClear.disabled = !benchChecks.size;
+        }
+
+        function renderBench() {
+            const metric = currentUnit === 'mm';
+            const fmt = value => formatDisplay(value, metric);
+            const rows = benchPlan(currentSummary);
+            benchRows.replaceChildren();
+            for (const [part, dimensions] of rows) {
+                if (part === 'Top' || (Array.isArray(dimensions) && !benchRows.querySelector('.bench-panels'))) {
+                    const heading = document.createElement('h4');
+                    if (part === 'Top') heading.textContent = 'Miters · long point to long point';
+                    else {
+                        heading.className = 'bench-panels';
+                        heading.textContent = 'Cut to fit · height × width';
+                    }
+                    benchRows.append(heading);
+                }
+                const label = document.createElement('label');
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = benchChecks.has(part);
+                box.addEventListener('change', () => {
+                    if (box.checked) benchChecks.add(part);
+                    else benchChecks.delete(part);
+                    updateBenchProgress();
+                });
+                const value = document.createElement('strong');
+                value.textContent = Array.isArray(dimensions)
+                    ? dimensions.map(fmt).join(' × ') : fmt(dimensions);
+                label.append(box, part, value);
+                benchRows.append(label);
+            }
+            if (currentSummary.matCuts) {
+                const { top, bottom, sides } = currentSummary.matCuts;
+                const note = document.createElement('p');
+                note.textContent = `Window from cut edge · Top ${fmt(top)} · Bottom ${fmt(bottom)} · Sides ${fmt(sides)}`;
+                benchRows.append(note);
+            }
+            updateBenchProgress();
+        }
+
+        benchOpen.addEventListener('click', () => {
+            if (!currentSummary) return;
+            renderBench();
+            openDialog('bench-modal');
+        });
+        document.getElementById('bench-close').addEventListener('click', () => closeDialog('bench-modal'));
+        benchClear.addEventListener('click', () => {
+            benchChecks.clear();
+            renderBench();
+            benchRows.querySelector('input').focus();
         });
 
         // A fit is a preview until explicitly applied. Both measurements use the
