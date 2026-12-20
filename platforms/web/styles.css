@@ -2069,6 +2069,7 @@ button:active {
 .planner-body h4 { margin-bottom: 10px; font-size: 17px; }
 .planner-body small { display: block; font-size: 14px; color: var(--bench-muted); }
 #planner-sizes { font-weight: 600; }
+#stock-help { margin-bottom: 10px; }
 #stock-fields, .planner-options {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

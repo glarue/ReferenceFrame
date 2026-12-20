@@ -131,7 +131,11 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             button.setAttribute('aria-pressed', String(i === j));
         });
         const steps = node('div');
-        steps.append(node('h4', describe(plan) + ' · ' + pair(plan.blankHeight, plan.blankWidth)));
+        const heading = node('h4', describe(plan) + ' · ' + pair(plan.blankHeight, plan.blankWidth));
+        steps.append(heading);
+        if (plan.cuts.length) {
+            heading.append(node('small', 'Measure from the edges shown. Set the straight cutter to the size you keep.'));
+        }
         plan.cuts.forEach(({ vertical, keep, pass }, j) => {
             const offcut = plan.offcuts[j];
             const step = node('p');

@@ -469,10 +469,11 @@
                         <p id="planner-sizes"></p>
                         <section aria-labelledby="stock-title">
                             <h4 id="stock-title">Stock sheet (<span id="stock-units"></span>)</h4>
+                            <small id="stock-help">Use the squared sheet size, or skip to the window guide. Max pass is the longest straight cut your cutter can make.</small>
                             <div id="stock-fields">
                                 <label>Stock height<input id="stock-height" type="text" autocomplete="off"></label>
                                 <label>Stock width<input id="stock-width" type="text" autocomplete="off"></label>
-                                <label>Max pass<input id="stock-limit" type="text" placeholder="Any" autocomplete="off"></label>
+                                <label>Max pass<input id="stock-limit" aria-describedby="stock-help" type="text" placeholder="Any" autocomplete="off"></label>
                                 <label>Priority
                                     <select id="stock-goal" class="config-select">
                                         <option value="area">Largest offcut</option>
