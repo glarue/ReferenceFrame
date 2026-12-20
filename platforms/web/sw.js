@@ -63,7 +63,9 @@ self.addEventListener('activate', event => {
         caches.keys().then(cacheNames => {
             return Promise.all(
                 cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_NAME && cacheName !== RUNTIME_CACHE) {
+                    // CacheStorage is shared with other apps under this origin.
+                    const ours = /^referenceframe-(?:wasm|runtime)-v[\w.-]+$/.test(cacheName);
+                    if (ours && cacheName !== CACHE_NAME && cacheName !== RUNTIME_CACHE) {
                         console.log('[SW] Deleting old cache:', cacheName);
                         return caches.delete(cacheName);
                     }
