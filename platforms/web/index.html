@@ -78,14 +78,14 @@
                     <div class="size-selectors-row">
                         <div class="size-selector-col">
                             <label for="standard-sizes">Standard</label>
-                            <select id="standard-sizes" class="size-select-compact">
+                            <select id="standard-sizes">
                                 <option value="">-- Select --</option>
                             </select>
                         </div>
                         <div class="size-selector-col">
                             <label for="custom-sizes">Saved</label>
                             <div class="custom-size-controls">
-                                <select id="custom-sizes" class="size-select-compact">
+                                <select id="custom-sizes">
                                     <option value="">-- Select --</option>
                                 </select>
                                 <button id="delete-custom-size" class="btn-icon-small" title="Delete selected size" aria-label="Delete selected size">🗑️</button>
@@ -244,7 +244,7 @@
                                 <div class="section-subtitle">Frame Style</div>
                                 <div class="input-group">
                                     <label for="frame-style">Style</label>
-                                    <select class="input-small" id="frame-style">
+                                    <select id="frame-style">
                                         <option value="rabbet">Rabbet (lip over art)</option>
                                         <option value="sight_size">Sight-size (opening = artwork)</option>
                                     </select>
@@ -264,16 +264,16 @@
                                 <div class="section-subtitle">Materials</div>
                                 <div class="input-group">
                                     <label for="wood-species">Wood</label>
-                                    <select class="input-small" id="wood-species"></select>
+                                    <select id="wood-species"></select>
                                     <small>Weight estimate and the wood-grain look.</small>
                                 </div>
                                 <div class="input-group">
                                     <label for="glazing-material">Glazing</label>
-                                    <select class="input-small" id="glazing-material"></select>
+                                    <select id="glazing-material"></select>
                                 </div>
                                 <div class="input-group">
                                     <label for="backing-material">Backing</label>
-                                    <select class="input-small" id="backing-material"></select>
+                                    <select id="backing-material"></select>
                                     <small>Feeds the weight &amp; wire-tension estimate.</small>
                                 </div>
                                 <div class="section-subtitle">Assembly & Cutting</div>
@@ -474,7 +474,7 @@
                                 <label>Stock width<input id="stock-width" type="text" autocomplete="off"></label>
                                 <label>Max pass<input id="stock-limit" aria-describedby="stock-help" type="text" placeholder="Any" autocomplete="off"></label>
                                 <label>Priority
-                                    <select id="stock-goal" class="config-select">
+                                    <select id="stock-goal">
                                         <option value="area">Largest offcut</option>
                                         <option value="repeat">Most matching mats</option>
                                     </select>
@@ -507,7 +507,7 @@
                 <div class="field">
                     <label for="fit-mode">Measure the frame</label>
                     <select id="fit-mode">
-                        <option value="opening">Visible opening (inside edges)</option>
+                        <option value="opening">Opening (inside edges)</option>
                         <option value="outside">Overall size (outside edges)</option>
                     </select>
                 </div>

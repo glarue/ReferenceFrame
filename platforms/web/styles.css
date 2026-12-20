@@ -1691,6 +1691,22 @@ button:active {
     border-bottom: 1px solid var(--rf-border);
 }
 
+/* Use the native picker for every select, including modal and planner fields. */
+select {
+    min-width: 0;
+    cursor: pointer;
+    color-scheme: dark;
+}
+
+[data-theme="light"] select { color-scheme: light; }
+[data-theme="system"] select { color-scheme: light dark; }
+
+select option {
+    background: var(--md-surface-container);
+    color: var(--rf-text-light);
+}
+
+select,
 .input-small {
     width: 100%;
     padding: 6px 8px;
@@ -1704,11 +1720,13 @@ button:active {
                 box-shadow var(--md-duration-short3) var(--md-easing-standard);
 }
 
+select:hover,
 .input-small:hover {
     border-color: var(--rf-gray);
     background: color-mix(in srgb, var(--md-surface-container) 95%, var(--rf-primary-blue));
 }
 
+select:focus,
 .input-small:focus {
     outline: none;
     border-color: var(--rf-primary-blue);
@@ -2194,14 +2212,43 @@ button:active {
 }
 
 #fit-form {
+    --rf-text-muted: color-mix(in srgb, var(--rf-text) 80%, var(--md-surface));
     max-height: 90dvh;
     overflow: auto;
+}
+
+#fit-form > .field {
+    margin-bottom: 16px;
+}
+
+#fit-form .inline-fields-row .field,
+#fit-form select {
+    max-width: none;
+}
+
+#fit-form .inline-fields-row .field label {
+    font: var(--md-typescale-label-medium);
+}
+
+#fit-form select,
+#fit-form input[type="text"] {
+    min-height: 44px;
+    font-size: 16px;
 }
 
 #fit-preview {
     color: var(--rf-text);
     min-height: 2.8em;
     line-height: 1.4;
+}
+
+#fit-form .modal-buttons {
+    flex-wrap: wrap;
+}
+
+#fit-form button {
+    width: auto;
+    min-height: 44px;
 }
 
 #fit-apply:disabled {
@@ -2330,9 +2377,7 @@ button:active {
     input[type="text"],
     input[type="number"],
     select,
-    .input-small,
-    .config-select,
-    .size-select-compact {
+    .input-small {
         max-width: 280px;
     }
 
@@ -2906,27 +2951,7 @@ button:active {
     align-items: stretch;
 }
 
-.config-select {
-    flex: 1;
-    padding: 8px 12px;
-    font-size: 13px;
-    background: var(--rf-surface);
-    border: 1px solid var(--rf-line);
-    border-radius: var(--md-shape-small);
-    color: var(--rf-text);
-    cursor: pointer;
-    transition: border-color 0.15s ease;
-}
-
-.config-select:focus {
-    outline: none;
-    border-color: var(--rf-primary);
-}
-
-.config-select option {
-    background: var(--rf-surface);
-    color: var(--rf-text);
-}
+.config-select { flex: 1; }
 
 /* Save configuration section */
 .configs-save-section {
@@ -3138,28 +3163,6 @@ h3 {
     font-size: 12px;
     color: var(--rf-text-muted);
     font-weight: 500;
-}
-
-/* Compact size select dropdowns */
-.size-select-compact {
-    width: 100%;
-    padding: 6px 8px;
-    font-size: 13px;
-    background: var(--rf-bg-secondary);
-    border: 1px solid var(--rf-border);
-    border-radius: 4px;
-    color: var(--rf-text);
-    cursor: pointer;
-}
-
-.size-select-compact:focus {
-    outline: none;
-    border-color: var(--rf-primary);
-}
-
-.size-select-compact option {
-    background: var(--rf-surface);
-    color: var(--rf-text);
 }
 
 /* Custom size controls (dropdown + delete button) */
