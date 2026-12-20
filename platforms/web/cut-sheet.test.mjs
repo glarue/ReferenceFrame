@@ -40,9 +40,11 @@ for (const [style, top, sides, margin, metric] of [
             matOverlap: 1/8, rabbetWidth: 3/8, assemblyMargin: margin,
         });
         const fmt = n => metric ? (n * 25.4).toFixed(2) + ' mm' : n + '"';
+        const summary = JSON.parse(design.getWorkshopSummary(1/8, 1/16, null, metric));
+        assert.ok(!summary.validation.issues.some(issue => issue.severity === 'Error'));
         const context = {
-            window: {}, currentDesign: design, currentUnit: metric ? 'mm' : 'inches',
-            woodErrorMargin: 1/16, formatDisplay: fmt, getDimensionValue: () => 1/8,
+            window: {}, currentSummary: summary, currentUnit: metric ? 'mm' : 'inches',
+            formatDisplay: fmt,
         };
         runInNewContext(exportCode, context);
         const text = context.buildTextSummary();
@@ -52,7 +54,7 @@ for (const [style, top, sides, margin, metric] of [
             getTextWidth: value => value.length * 2,
             text: (value, x, y) => rows.push({ value, x, y }),
         };
-        context.addTextContent(pdf, 197, { design, bladeWidth: 1/8, fmt, unitMm: metric });
+        context.addTextContent(pdf, 197, { summary, fmt, unitMm: metric });
         const values = rows.map(row => row.value);
         const [h, w] = design.getFittedComponentDimensions();
         assert.ok(text.includes(`Cut to fit: ${fmt(h)} × ${fmt(w)}`));
@@ -63,7 +65,11 @@ for (const [style, top, sides, margin, metric] of [
         assert.equal(values.includes('Mat window:'), top > 0);
         assert.equal(values[values.indexOf('Cut to fit:') + 1], fmt(h).replace(/ mm$|"$/, '') + ' × ' + fmt(w).replace(' mm', 'mm'));
         assert.ok(rows.every(row => row.y < 258), 'text stays above the QR label');
-        if (top === 2) assert.deepEqual([h, w], [12.375, 16.375]);
+        if (top === 2) {
+            assert.deepEqual([h, w], [12.375, 16.375]);
+            assert.ok(text.includes('From cut edge (T/B): 2.3125"'));
+            assert.equal(values[values.indexOf('From edge T/B:') + 1], '2.3125"');
+        }
         design.free();
     });
 }
