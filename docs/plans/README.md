@@ -4,7 +4,7 @@ These are historical planning documents, kept for reference. Each has a status h
 
 Active (exception): `WOOD_GRAIN_PLAN.md`, the species wood-grain rendering plan, maintained until the feature ships.
 
-Proposed: `MAT_BORDERS_PLAN.md`, independent mat borders and a condensed window guide.
+Approved, not started: `MAT_BORDERS_PLAN.md`, independent mat borders and a condensed window guide. `MAT_BORDERS_BUILD.md` is its build plan.
 
 Parked (not implemented): `cut-pieces-view-spec.md` and `cut-pieces-implementation-guide.md`, with illustrative mockups in `mockups/`.
 
