@@ -135,14 +135,14 @@
                     <!-- Mat Borders -->
                     <div class="mat-borders-section" id="mat-settings">
                         <div class="section-header-with-toggle">
-                            <label id="label-mat-width" class="section-label" for="mat-width-single">Mat Borders</label>
-                            <label class="toggle-checkbox-label" for="separate-mat-borders">
-                                <input type="checkbox" id="separate-mat-borders" onchange="toggleMatBorderMode()">
-                                <span class="toggle-text">Separate sides</span>
-                            </label>
+                            <span id="label-mat-width" class="section-label">Borders</span>
+                            <div class="settings-unit-toggle" role="group" aria-labelledby="label-mat-width">
+                                <button type="button" id="mat-borders-same" class="active" aria-pressed="true" onclick="setMatBorderMode(false)">Same</button>
+                                <button type="button" id="mat-borders-different" aria-pressed="false" onclick="setMatBorderMode(true)">Different</button>
+                            </div>
                         </div>
 
-                        <!-- Single mode: mat width and overlap side-by-side -->
+                        <!-- Same: one width and the overlap side by side -->
                         <div class="inline-fields-row" id="mat-single-mode-row">
                             <div class="field" id="mat-width-single-field">
                                 <label for="mat-width-single">Width</label>
@@ -154,43 +154,48 @@
                             </div>
                         </div>
 
-                        <!-- Separate mode: T/B and L/R inputs, overlap below -->
+                        <!-- Different: one field per edge, overlap below -->
                         <div id="mat-width-separate-container" style="display: none;">
                             <div class="mat-borders-grid">
                                 <div class="field field-stepper">
-                                    <label class="field-label-small" for="mat-width-tb">Top/Bottom</label>
+                                    <label class="field-label-small" for="mat-width-top">Top</label>
                                     <div class="input-stepper">
-                                        <button type="button" class="stepper-btn minus" aria-label="Decrease top/bottom mat width" onclick="adjustMatWidth('tb', -0.125)">−</button>
-                                        <input type="text" id="mat-width-tb" inputmode="decimal" placeholder="2.0">
-                                        <button type="button" class="stepper-btn plus" aria-label="Increase top/bottom mat width" onclick="adjustMatWidth('tb', 0.125)">+</button>
+                                        <button type="button" class="stepper-btn minus" aria-label="Decrease top mat border" onclick="adjustMatWidth('top', -0.125)">−</button>
+                                        <input type="text" id="mat-width-top" inputmode="decimal" placeholder="2.0">
+                                        <button type="button" class="stepper-btn plus" aria-label="Increase top mat border" onclick="adjustMatWidth('top', 0.125)">+</button>
                                     </div>
                                 </div>
                                 <div class="field field-stepper">
-                                    <label class="field-label-small" for="mat-width-lr">Left/Right</label>
+                                    <label class="field-label-small" for="mat-width-bottom">Bottom</label>
                                     <div class="input-stepper">
-                                        <button type="button" class="stepper-btn minus" aria-label="Decrease left/right mat width" onclick="adjustMatWidth('lr', -0.125)">−</button>
-                                        <input type="text" id="mat-width-lr" inputmode="decimal" placeholder="2.0">
-                                        <button type="button" class="stepper-btn plus" aria-label="Increase left/right mat width" onclick="adjustMatWidth('lr', 0.125)">+</button>
+                                        <button type="button" class="stepper-btn minus" aria-label="Decrease bottom mat border" onclick="adjustMatWidth('bottom', -0.125)">−</button>
+                                        <input type="text" id="mat-width-bottom" inputmode="decimal" placeholder="2.0">
+                                        <button type="button" class="stepper-btn plus" aria-label="Increase bottom mat border" onclick="adjustMatWidth('bottom', 0.125)">+</button>
+                                    </div>
+                                </div>
+                                <div class="field field-stepper">
+                                    <label class="field-label-small" for="mat-width-left">Left</label>
+                                    <div class="input-stepper">
+                                        <button type="button" class="stepper-btn minus" aria-label="Decrease left mat border" onclick="adjustMatWidth('left', -0.125)">−</button>
+                                        <input type="text" id="mat-width-left" inputmode="decimal" placeholder="2.0">
+                                        <button type="button" class="stepper-btn plus" aria-label="Increase left mat border" onclick="adjustMatWidth('left', 0.125)">+</button>
+                                    </div>
+                                </div>
+                                <div class="field field-stepper">
+                                    <label class="field-label-small" for="mat-width-right">Right</label>
+                                    <div class="input-stepper">
+                                        <button type="button" class="stepper-btn minus" aria-label="Decrease right mat border" onclick="adjustMatWidth('right', -0.125)">−</button>
+                                        <input type="text" id="mat-width-right" inputmode="decimal" placeholder="2.0">
+                                        <button type="button" class="stepper-btn plus" aria-label="Increase right mat border" onclick="adjustMatWidth('right', 0.125)">+</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Mat overlap for separate mode -->
+                            <!-- Mat overlap when borders differ -->
                             <div class="field" id="mat-overlap-field-separate" style="margin-top: 12px;">
                                 <label id="label-mat-overlap" for="mat-overlap-separate">Mat Overlap</label>
                                 <input type="text" id="mat-overlap-separate" inputmode="decimal" placeholder="e.g. 0.125 or 1/8">
                             </div>
-
-                            <!-- Hidden inputs for backwards compatibility - synced with tb/lr -->
-                            <input type="hidden" id="mat-width-top">
-                            <input type="hidden" id="mat-width-bottom">
-                            <input type="hidden" id="mat-width-left">
-                            <input type="hidden" id="mat-width-right">
-                        </div>
-                        <div id="mat-shift-field" class="input-group" hidden>
-                            <label id="label-mat-bottom-weight" for="mat-bottom-weight">Raise mat window by</label>
-                            <input id="mat-bottom-weight" type="text" inputmode="decimal" aria-describedby="mat-shift-note">
-                            <small id="mat-shift-note">Moves the opening up, adding the same amount to the bottom border. Use 0 to center it.</small>
                         </div>
                         <button type="button" id="fit-frame" class="btn-secondary" hidden>Fit an existing frame…</button>
                     </div>
@@ -768,7 +773,7 @@
 
     <script type="module">
         import { attachMatPlanner, StockSizes } from './mat-planner.mjs?v=20260923-phase5';
-        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, measurementParser, applyWorkbenchColor } from './workshop.mjs?v=20260923-phase5';
+        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, bordersDiffer, matBordersFrom, measurementParser, applyWorkbenchColor } from './workshop.mjs?v=20260923-phase5';
         console.log('Script module starting...');
 
         import init, {
@@ -943,8 +948,8 @@
         // All dimension input field IDs
         const dimensionInputIds = [
             'artwork-height', 'artwork-width',
-            'mat-width-single', 'mat-width-tb', 'mat-width-lr', 'mat-width-top', 'mat-width-bottom', 'mat-width-left', 'mat-width-right',
-            'mat-overlap', 'mat-overlap-separate', 'mat-bottom-weight',
+            'mat-width-single', 'mat-width-top', 'mat-width-bottom', 'mat-width-left', 'mat-width-right',
+            'mat-overlap', 'mat-overlap-separate',
             'frame-width', 'frame-depth', 'glazing-thickness', 'matboard-thickness',
             'artwork-thickness', 'backing-thickness', 'rabbet-width', 'rabbet-depth',
             'assembly-margin', 'blade-width'
@@ -1027,15 +1032,12 @@
                 'artwork-height': defaults.artworkHeight,
                 'artwork-width': defaults.artworkWidth,
                 'mat-width-single': defaults.matWidth,
-                'mat-width-tb': defaults.matWidth,
-                'mat-width-lr': defaults.matWidth,
                 'mat-width-top': defaults.matWidth,
                 'mat-width-bottom': defaults.matWidth,
                 'mat-width-left': defaults.matWidth,
                 'mat-width-right': defaults.matWidth,
                 'mat-overlap': defaults.matOverlap,
                 'mat-overlap-separate': defaults.matOverlap,
-                'mat-bottom-weight': defaults.matBottomWeight ?? 0,
                 'frame-width': defaults.frameWidth,
                 'frame-depth': defaults.frameDepth,
                 'glazing-thickness': defaults.glazingThickness,
@@ -1259,100 +1261,67 @@
         // Mat border fields
         // ------------------------------------------------------------------
         // Field model (every value stored in inches via setDimensionValue):
-        //   mat-width-single                  visible in single mode
-        //   mat-width-tb / mat-width-lr       visible in separate mode; calculate() reads these
-        //   mat-width-top/-bottom/-left/-right  hidden mirrors, kept for saved-config compat
+        //   mat-width-top/-bottom/-left/-right  the four borders; calculate() reads these
+        //   mat-width-single                    shown for Same, always the top border
         //   mat-overlap / mat-overlap-separate  the overlap field shown in each mode
-        // setMatWidths() owns every write to these fields and the mode checkbox;
-        // the input listeners below only propagate an edit to its mirrors.
+        // setMatBorders() owns every write to these fields and the mode; the
+        // input listener below only copies the single width to all four.
 
+        const MAT_EDGES = ['top', 'bottom', 'left', 'right'];
+        let separateMatBorders = false;
         const MAT_OVERLAP_FIELD_IDS = ['mat-overlap', 'mat-overlap-separate'];
+
+        const getMatBorders = () => Object.fromEntries(
+            MAT_EDGES.map(edge => [edge, getDimensionValue('mat-width-' + edge)]));
 
         /**
          * Write the mat border fields and mode in one place (does not recalculate).
-         * @param {number} tb - top/bottom border (inches)
-         * @param {number} lr - left/right border (inches); in single mode tb and
-         *   lr are averaged so the single field and tb/lr always agree
+         * @param {{top: number, bottom: number, left: number, right: number}} borders
+         *   - visible borders (inches); Same applies the top one to every edge
          * @param {?number} overlap - mat overlap (inches); null/undefined leaves it unchanged
-         * @param {boolean} separate - separate-sides mode
-         * @param {string[]} [preserve] - field ids to leave untouched (the field
-         *   the user is typing in, so its text isn't reformatted mid-edit)
+         * @param {boolean} separate - Different rather than Same
+         * @param {string[]} [preserve] - field ids to leave untouched, so text
+         *   the user typed isn't reformatted
          */
-        function setMatWidths(tb, lr, overlap, separate, preserve = []) {
-            if (!separate) {
-                const average = (tb + lr) / 2;
-                tb = average;
-                lr = average;
-            }
-            const values = {
-                'mat-width-single': (tb + lr) / 2,
-                'mat-width-tb': tb,
-                'mat-width-lr': lr,
-                'mat-width-top': tb,
-                'mat-width-bottom': tb,
-                'mat-width-left': lr,
-                'mat-width-right': lr
-            };
+        function setMatBorders(borders, overlap, separate, preserve = []) {
+            const values = { 'mat-width-single': borders.top };
+            for (const edge of MAT_EDGES) values['mat-width-' + edge] = separate ? borders[edge] : borders.top;
             if (overlap != null) {
                 for (const id of MAT_OVERLAP_FIELD_IDS) values[id] = overlap;
             }
             for (const [id, value] of Object.entries(values)) {
                 if (!preserve.includes(id)) setDimensionValue(id, value);
             }
-            document.getElementById('separate-mat-borders').checked = separate;
-            updateMatModeFields();
-        }
-
-        // Show the single-width row or the separate T/B + L/R inputs to match the checkbox
-        function updateMatModeFields() {
-            const separate = document.getElementById('separate-mat-borders').checked;
+            separateMatBorders = separate;
             document.getElementById('mat-single-mode-row').style.display = separate ? 'none' : 'flex';
             document.getElementById('mat-width-separate-container').style.display = separate ? 'block' : 'none';
+            for (const [id, on] of [['mat-borders-same', !separate], ['mat-borders-different', separate]]) {
+                const button = document.getElementById(id);
+                button.classList.toggle('active', on);
+                button.setAttribute('aria-pressed', on);
+            }
         }
 
-        // Mat border stepper controls (separate mode only)
-        window.adjustMatWidth = function(side, delta) {
-            let tb = getDimensionValue('mat-width-tb');
-            let lr = getDimensionValue('mat-width-lr');
-            if (side === 'tb') {
-                tb = Math.max(0, tb + delta);
-            } else {
-                lr = Math.max(0, lr + delta);
-            }
-            // Leave the other visible field's text as the user typed it
-            setMatWidths(tb, lr, null, true, [side === 'tb' ? 'mat-width-lr' : 'mat-width-tb']);
+        // Border steppers, shown when borders differ. The other fields keep
+        // their text as the user typed it.
+        window.adjustMatWidth = function(edge, delta) {
+            const borders = getMatBorders();
+            borders[edge] = Math.max(0, borders[edge] + delta);
+            setMatBorders(borders, null, true,
+                MAT_EDGES.filter(other => other !== edge).map(other => 'mat-width-' + other));
             calculate();
         };
 
-        // Toggle between single and separate mat border inputs. Switching to
-        // single mode averages T/B and L/R; the overlap carries over from the
-        // field that was visible.
-        window.toggleMatBorderMode = function() {
-            const separate = document.getElementById('separate-mat-borders').checked;
-            const tb = getDimensionValue('mat-width-tb');
-            const lr = getDimensionValue('mat-width-lr');
-            const overlap = getDimensionValue(separate ? 'mat-overlap' : 'mat-overlap-separate');
-            setMatWidths(tb, lr, overlap, separate);
+        window.setMatBorderMode = function(separate) {
+            if (separate === separateMatBorders) return;
+            setMatBorders(getMatBorders(), null, separate);
             calculate();
         };
 
-        // Single mode: propagate the single width to tb/lr and the hidden mirrors
         document.getElementById('mat-width-single').addEventListener('input', () => {
-            if (!document.getElementById('separate-mat-borders').checked) {
-                const value = getDimensionValue('mat-width-single');
-                setMatWidths(value, value, null, false, ['mat-width-single']);
-            }
+            const width = getDimensionValue('mat-width-single');
+            setMatBorders({ top: width }, null, false, ['mat-width-single']);
         });
-
-        // Separate mode: propagate tb/lr edits to the hidden mirrors (and the
-        // hidden single field), leaving both visible fields as typed
-        for (const id of ['mat-width-tb', 'mat-width-lr']) {
-            document.getElementById(id).addEventListener('input', () => {
-                syncDimension(id);  // Parse fraction/decimal first
-                setMatWidths(getDimensionValue('mat-width-tb'), getDimensionValue('mat-width-lr'),
-                    null, true, ['mat-width-tb', 'mat-width-lr']);
-            });
-        }
 
         // Keep both mat-overlap fields in sync
         for (const id of MAT_OVERLAP_FIELD_IDS) {
@@ -1562,7 +1531,6 @@
             'artwork_thickness': 'artwork-thickness',
             'backing_thickness': 'backing-thickness',
             'assembly_margin': 'assembly-margin',
-            'mat_bottom_weight': 'mat-bottom-weight',
             'artwork': 'artwork-height', // Generic artwork issues
         };
         
@@ -1608,7 +1576,6 @@
             rabbet_width: ['rabbet-width'],
             rabbet_depth: ['rabbet-depth'],
             mat_overlap: MAT_OVERLAP_FIELD_IDS,
-            mat_bottom_weight: ['mat-bottom-weight'],
         };
         // Clamped fields the user is still typing in; reflected on blur
         const pendingClampFields = new Set();
@@ -1682,8 +1649,6 @@
                 const matEnabled = document.getElementById('include-mat').checked;
                 const useBorders = matEnabled && document.getElementById('frame-style').value === 'rabbet';
                 document.getElementById('fit-frame').hidden = !useBorders;
-                document.getElementById('mat-shift-field').hidden = !useBorders;
-                const separateBordersEnabled = document.getElementById('separate-mat-borders').checked;
                 const configJson = validationConfig?.toJson() ?? null;
                 const bladeWidth = getDimensionValue('blade-width');
 
@@ -1701,11 +1666,9 @@
                 const design = new WasmFrameDesign(
                     getDimensionValue('artwork-height'), getDimensionValue('artwork-width'));
                 invalidDesign = design;  // Retain ownership until validation succeeds.
-                design.matWidthTopBottom = matEnabled ? getDimensionValue('mat-width-tb') : 0;
-                design.matWidthSides = matEnabled ? getDimensionValue('mat-width-lr') : 0;
-                design.symmetricalMat = !separateBordersEnabled;
+                const borders = getMatBorders();
+                design.setMatBorders(...MAT_EDGES.map(edge => matEnabled ? borders[edge] : 0), !separateMatBorders);
                 design.matOverlap = matEnabled ? getDimensionValue('mat-overlap') : 0;
-                design.matBottomWeight = useBorders ? getDimensionValue('mat-bottom-weight') : 0;
                 design.frameWidth = getDimensionValue('frame-width');
                 design.frameDepth = getDimensionValue('frame-depth');
                 design.glazingThickness = getDimensionValue('glazing-thickness');
@@ -2166,8 +2129,7 @@
             // Set all values using setDimensionValue (stores in inches, displays per unit)
             setDimensionValue('artwork-height', defaults.artworkHeight);
             setDimensionValue('artwork-width', defaults.artworkWidth);
-            setMatWidths(defaults.matWidth, defaults.matWidth, defaults.matOverlap, false);
-            setDimensionValue('mat-bottom-weight', defaults.matBottomWeight ?? 0);
+            setMatBorders({ top: defaults.matWidth }, defaults.matOverlap, false);
             setDimensionValue('frame-width', defaults.frameWidth);
             setDimensionValue('frame-depth', defaults.frameDepth);
             setDimensionValue('glazing-thickness', defaults.glazingThickness);
@@ -2214,8 +2176,7 @@
             const unit = currentUnit === 'mm' ? 'mm' : 'inches';
             const labels = {
                 'label-artwork': `Dimensions <span class="text-muted">(${unit})</span>`,
-                'label-mat-bottom-weight': `Raise mat window by <span class="text-muted">(${unit})</span>`,
-                'label-mat-width': `Mat Borders <span class="text-muted">(${unit})</span>`,
+                'label-mat-width': `Borders <span class="text-muted">(${unit})</span>`,
                 'label-mat-overlap': `Mat Overlap <span class="text-muted">(${unit})</span>`,
                 'label-frame-width': `Frame Width <span class="text-muted">(${unit})</span>`,
                 'label-frame-depth': `Frame Depth <span class="text-muted">(${unit})</span>`,
@@ -2418,9 +2379,8 @@
             getDesign: () => currentDesign || invalidDesign,
             getConfig: () => validationConfig?.toJson() ?? null,
             applyFit(design) {
-                setDimensionValue('mat-bottom-weight', design.mat_bottom_weight ?? 0);
-                setMatWidths(design.mat_width_top_bottom, design.mat_width_sides, design.mat_overlap,
-                    !design.symmetrical_mat);
+                setMatBorders(matBordersFrom(design.mat_width_top_bottom, design.mat_width_sides,
+                    design.mat_bottom_weight, design.mat_right_weight), design.mat_overlap, !design.symmetrical_mat);
                 calculate();
             },
         });
@@ -2891,7 +2851,6 @@
             updateLabels();
             updateRangeSubtitles();
             updateFrameStyleHint();
-            updateMatModeFields();
             updateMatVisibility();
             updateOrientation();
             updateAspectRatio();
@@ -2918,15 +2877,11 @@
                 // Set all values using setDimensionValue (values from URL are in inches)
                 setDimensionValue('artwork-height', params.artwork_height);
                 setDimensionValue('artwork-width', params.artwork_width);
-                // Mat borders: separate top/bottom vs left/right when they differ
-                // (format v1); symmetric otherwise (v0 links mirror mat_width into
-                // mat_width_sides). Overlap is format v1; v0 links carry none, so
-                // the current (default) overlap is kept.
-                const matTb = params.mat_width;
-                const matLr = (params.mat_width_sides != null) ? params.mat_width_sides : params.mat_width;
-                const separateBorders = Math.abs(matTb - matLr) > 0.001;
-                setMatWidths(matTb, matLr, params.mat_overlap, separateBorders);
-                setDimensionValue('mat-bottom-weight', params.mat_bottom_weight ?? 0);
+                // v0 links carry one width and no overlap, so the current
+                // (default) overlap is kept. Uneven pairs need v3 or v4.
+                const borders = matBordersFrom(params.mat_width, params.mat_width_sides ?? params.mat_width,
+                    params.mat_bottom_weight, params.mat_right_weight);
+                setMatBorders(borders, params.mat_overlap, bordersDiffer(borders));
                 setDimensionValue('frame-width', params.frame_width);
                 setDimensionValue('frame-depth', params.frame_depth);
                 setDimensionValue('glazing-thickness', params.glazing_thickness);
@@ -2957,7 +2912,7 @@
 
         // Auto-calculate when a dimension field is edited. Every other control
         // that affects the design has its own listener: include-mat and the
-        // "Mat" label, separate-borders (toggleMatBorderMode), frame style, the
+        // "Mat" label, Same/Different borders (setMatBorderMode), frame style, the
         // diagram layer toggles, the weight-material selects, and the settings
         // modal inputs (on change). Other text inputs (PDF title, config name)
         // deliberately do not recalculate.
@@ -3575,7 +3530,7 @@
             if (d.hasMat) {
                 addLabelValue('Mat window:', pair(d.matOpening), 2, 'orange', true);
                 for (const [edge, , cut] of borderRows(d)) {
-                    addLabelValue(edge ? `From edge ${edge}:` : 'From each edge:', fmt(cut), 2);
+                    addLabelValue(edge ? `${edge} from edge:` : 'From each edge:', fmt(cut), 2);
                 }
                 addLabelValue('Overlap:', fmt(d.matOverlap), 2);
             }
@@ -3794,18 +3749,17 @@
          * Get current form configuration (EXCLUDES artwork dimensions)
          */
         function getCurrentConfig() {
+            const borders = getMatBorders();
             return {
                 // NOTE: artwork_height and artwork_width are NOT included
                 // Those are managed separately as custom sizes
-                separate_mat_borders: document.getElementById('separate-mat-borders').checked,
-                mat_width_single: getDimensionValue('mat-width-single'),
-                mat_width_tb: getDimensionValue('mat-width-tb'),
-                mat_width_lr: getDimensionValue('mat-width-lr'),
-                // Keep individual values for backwards compatibility
-                mat_width_top: getDimensionValue('mat-width-top'),
-                mat_width_bottom: getDimensionValue('mat-width-bottom'),
-                mat_width_left: getDimensionValue('mat-width-left'),
-                mat_width_right: getDimensionValue('mat-width-right'),
+                separate_mat_borders: separateMatBorders,
+                // Each pair's average, and how much its bottom or right border
+                // exceeds it (matBordersFrom reverses this)
+                mat_width_tb: (borders.top + borders.bottom) / 2,
+                mat_width_lr: (borders.left + borders.right) / 2,
+                mat_bottom_weight: (borders.bottom - borders.top) / 2,
+                mat_right_weight: (borders.right - borders.left) / 2,
                 frame_width: getDimensionValue('frame-width'),
                 frame_depth: getDimensionValue('frame-depth'),
                 glazing_thickness: getDimensionValue('glazing-thickness'),
@@ -3819,7 +3773,6 @@
                 assembly_margin: getDimensionValue('assembly-margin'),
                 blade_width: getDimensionValue('blade-width'),
                 mat_overlap: getDimensionValue('mat-overlap'),
-                mat_bottom_weight: getDimensionValue('mat-bottom-weight'),
                 include_mat: document.getElementById('include-mat').checked
             };
         }
@@ -3838,35 +3791,28 @@
             };
 
             // Mat borders (handle multiple format versions)
-            let matTb = null;
-            let matLr = null;
-            let separate = false;
+            let borders = null;
             if (config.mat_width_tb !== undefined && config.mat_width_lr !== undefined) {
-                // Newest format: tb/lr + separate-borders checkbox
-                matTb = config.mat_width_tb;
-                matLr = config.mat_width_lr;
-                separate = config.separate_mat_borders || false;
+                // Newest format: pair averages and offsets. Read it first: older
+                // versions also wrote four widths, but without a raised window.
+                borders = matBordersFrom(config.mat_width_tb, config.mat_width_lr,
+                    config.mat_bottom_weight ?? 0, config.mat_right_weight ?? 0);
             } else if (config.mat_width_top !== undefined) {
-                // Previous format with 4 separate values - convert to tb/lr
-                matTb = (config.mat_width_top + config.mat_width_bottom) / 2;
-                matLr = (config.mat_width_left + config.mat_width_right) / 2;
-                // Enable separate mode if tb or lr pairs differ
-                const tbDiffers = Math.abs(config.mat_width_top - config.mat_width_bottom) > 0.001;
-                const lrDiffers = Math.abs(config.mat_width_left - config.mat_width_right) > 0.001;
-                const pairsDiffer = Math.abs(matTb - matLr) > 0.001;
-                separate = pairsDiffer || tbDiffers || lrDiffers;
+                // Original format with four widths
+                borders = { top: config.mat_width_top, bottom: config.mat_width_bottom,
+                    left: config.mat_width_left, right: config.mat_width_right };
             } else if (config.mat_width !== undefined || config.mat_width_single !== undefined) {
                 // Old format with a single value
-                matTb = matLr = config.mat_width ?? config.mat_width_single;
+                const width = config.mat_width ?? config.mat_width_single;
+                borders = matBordersFrom(width, width);
             }
             const overlap = Number.isFinite(config.mat_overlap) ? config.mat_overlap : null;
-            if (Number.isFinite(matTb) && Number.isFinite(matLr)) {
-                setMatWidths(matTb, matLr, overlap, separate);
+            if (borders && Object.values(borders).every(Number.isFinite)) {
+                setMatBorders(borders, overlap, !!config.separate_mat_borders || bordersDiffer(borders));
             } else if (overlap != null) {
                 for (const id of MAT_OVERLAP_FIELD_IDS) setDimensionValue(id, overlap);
             }
 
-            setIfNumber('mat-bottom-weight', config.mat_bottom_weight ?? 0);
             setIfNumber('frame-width', config.frame_width);
             setIfNumber('frame-depth', config.frame_depth);
             setIfNumber('glazing-thickness', config.glazing_thickness);
@@ -3906,7 +3852,6 @@
             loadConfigIntoForm({
                 mat_width_tb: design.mat_width_top_bottom,
                 mat_width_lr: design.mat_width_sides,
-                mat_width_single: (design.mat_width_top_bottom + design.mat_width_sides) / 2,
                 separate_mat_borders: !design.symmetrical_mat,
                 frame_width: design.frame_material_width,
                 frame_depth: design.frame_material_depth,
@@ -3919,6 +3864,7 @@
                 assembly_margin: design.assembly_margin,
                 mat_overlap: design.mat_overlap,
                 mat_bottom_weight: design.mat_bottom_weight ?? 0,
+                mat_right_weight: design.mat_right_weight ?? 0,
                 frame_style: design.frame_style || 'rabbet',
                 blade_width: getDimensionValue('blade-width'), // keep current; not in FrameDesign
                 include_mat: (design.mat_width_top_bottom > 0 || design.mat_width_sides > 0)

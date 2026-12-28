@@ -1,15 +1,27 @@
 // Workshop UI state stays in this tab. Owners supply access to the current
 // WASM design and formatters so this module never holds native handles.
 
-// Keep measured window offsets separate from visible border widths.
-export function borderRows(d) {
-    const { top, bottom, sides } = d.matCuts;
-    if (d.matBottomWeight > 0) {
-        return [['top', d.matVisibleTop, top], ['bottom', d.matVisibleBottom, bottom],
-            ['L/R', d.matWidthSides, sides]];
-    }
-    if (Math.abs(top - sides) < 1e-9) return [['', d.matVisibleTop, top]];
-    return [['T/B', d.matVisibleTop, top], ['L/R', d.matWidthSides, sides]];
+// One [label, visible border, distance from cut edge] row per group of equal
+// edges. Equal borders all round need no label.
+export function borderRows({ matGroups }) {
+    return matGroups.map(({ label, visible, cut }) => [matGroups.length > 1 ? label : '', visible, cut]);
+}
+
+// Stored designs keep each pair's average and how much its bottom or right
+// border exceeds it.
+export function matBordersFrom(topBottom, sides, bottomWeight = 0, rightWeight = 0) {
+    const pair = (average, weight) => {
+        const shift = Math.min(Math.max(weight, -average), average);
+        return [average - shift, average + shift];
+    };
+    const [top, bottom] = pair(topBottom, bottomWeight);
+    const [left, right] = pair(sides, rightWeight);
+    return { top, bottom, left, right };
+}
+
+export function bordersDiffer(borders) {
+    const widths = Object.values(borders);
+    return Math.max(...widths) - Math.min(...widths) > 0.001;
 }
 
 // Compare exact long-point lengths before any rounding for display.
@@ -162,8 +174,7 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
             segments.forEach((segment, i) => segment.className = i < count ? 'filled' : '');
             const status = `${count} of ${qty} cut`;
             if (qty > 1) hint.textContent = status;
-            else if (id === 'matWindow') hint.textContent = summary.matBottomWeight
-                ? `Raised ${fmt(summary.matBottomWeight)}` : 'Centered';
+            else if (id === 'matWindow') hint.textContent = summary.matCentered ? 'Centered' : 'Off-center';
             else hint.textContent = `${fmt(thickness)} thick`;
             const action = full ? 'Clear this row' : 'Mark one cut';
             const info = qty === 1 ? hint.textContent + ', ' : '';
@@ -194,11 +205,10 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
             }
             return makeRow(item, i, fmt, art);
         });
-        if (summary.matCuts) {
-            const { top, bottom, sides } = summary.matCuts;
+        if (summary.hasMat) {
             const note = node('p', 'bench-offsets');
             note.append(node('strong', '', 'Window from cut edges'),
-                `Top ${fmt(top)} · Bottom ${fmt(bottom)} · Sides ${fmt(sides)}`);
+                summary.matGroups.map(({ label, cut }) => `${label} ${fmt(cut)}`).join(' · '));
             rows.append(note);
         }
         refresh();
@@ -237,7 +247,7 @@ export function measurementParser(DimensionInput, mmToInches) {
 export function attachFit({ document, formatDisplay, openDialog, closeDialog, isMetric,
     DimensionInput, mmToInches, getDesign, getConfig, applyFit }) {
     // A fit is a preview until explicitly applied. Both measurements use the
-    // current unit and preserve the exact solver results in setMatWidths.
+    // current unit and preserve the exact solver results in setMatBorders.
     const measuredInches = measurementParser(DimensionInput, mmToInches);
 
     function previewFit() {
@@ -263,19 +273,14 @@ export function attachFit({ document, formatDisplay, openDialog, closeDialog, is
             output.textContent = 'Check the artwork and frame settings first.';
             return;
         }
-        const { design, error } = JSON.parse(base.fitExistingFrame(
+        const { design, groups, error } = JSON.parse(base.fitExistingFrame(
             h, w, outside, getConfig(), metric));
         if (!design) {
             output.textContent = error || 'Check the measurements.';
             return;
         }
-        const tb = formatDisplay(design.mat_width_top_bottom, metric);
-        const lr = formatDisplay(design.mat_width_sides, metric);
-        const shift = design.mat_bottom_weight || 0;
-        const vertical = shift
-            ? `Top ${formatDisplay(design.mat_width_top_bottom - shift, metric)} · Bottom ${formatDisplay(design.mat_width_top_bottom + shift, metric)}`
-            : `Top and bottom ${tb}`;
-        output.textContent = `Visible mat borders · ${vertical} · Left and right ${lr}`;
+        output.textContent = ['Visible mat borders',
+            ...groups.map(({ label, visible }) => `${label} ${formatDisplay(visible, metric)}`)].join(' · ');
         apply.disabled = false;
         return design;
     }

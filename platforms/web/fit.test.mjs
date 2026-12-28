@@ -35,7 +35,7 @@ test('fit preview and cancellation preserve the design, apply commits one full-p
     field('fit-height').value = '14 1/2';
     field('fit-width').value = '18 1/2';
     form.input();
-    assert.match(field('fit-preview').textContent, /3.375/);
+    assert.match(field('fit-preview').textContent, /All four edges 3\.375/);
     field('fit-cancel').click();
     assert.equal(edits.length, 0);
     field('fit-height').value = '16';

@@ -7,7 +7,12 @@ const job = {
     horizontalPiece: { outside_length: 17.25 }, verticalPiece: { outside_length: 13.25 },
     glazingThickness: .125, backingThickness: .125, fitted: [12.375, 16.375],
     matOpening: [7.75, 11.75], hasMat: true, matboardThickness: .0625,
-    matCuts: { top: 2, bottom: 2.625, sides: 2.3125 }, matBottomWeight: .3125,
+    matCuts: { top: 2, bottom: 2.625, left: 2.3125, right: 2.3125 }, matCentered: false,
+    matGroups: [
+        { edges: ['top'], label: 'Top', visible: 1.6875, cut: 2 },
+        { edges: ['bottom'], label: 'Bottom', visible: 2.3125, cut: 2.625 },
+        { edges: ['left', 'right'], label: 'Left & right', visible: 2, cut: 2.3125 },
+    ],
     totalWood: 64, artwork: [8, 12],
 };
 const square = { ...job, verticalPiece: job.horizontalPiece };
@@ -72,9 +77,21 @@ test('pairs cycle through empty, partial, full and empty without clearing other 
     row('matWindow').click();
     assert.equal(field('bench-progress').textContent, '3 of 8 cuts done');
     assert.equal(field('bench-track-fill').style.width, '37.5%');
-    assert.equal(field('bench-rows').children.at(-1).children.at(-1), 'Top 2 · Bottom 2.625 · Sides 2.3125');
+    assert.equal(field('bench-rows').children.at(-1).children.at(-1), 'Top 2 · Bottom 2.625 · Left & right 2.3125');
     row('matWindow').click();
     assert.equal(row('matWindow').dataset.progress, 'empty');
+});
+
+test('Workbench describes the window position', () => {
+    const { open, row, field } = setup();
+    const note = () => field('bench-rows').children.at(-1).children.at(-1);
+    open(job);
+    assert.match(row('matWindow')['aria-label'], /Off-center/);
+    const even = { ...job, matCentered: true, matGroups: [
+        { edges: ['top', 'bottom', 'left', 'right'], label: 'All four edges', visible: 2, cut: 2.3125 }] };
+    open(even);
+    assert.match(row('matWindow')['aria-label'], /Centered/);
+    assert.equal(note(), 'All four edges 2.3125');
 });
 
 test('resetting a full square preserves other rows and undo restores all four', () => {

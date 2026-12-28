@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { borderRows } from './workshop.mjs';
+import { borderRows, bordersDiffer, matBordersFrom } from './workshop.mjs';
 import init, { WasmFrameDesign } from './pkg/referenceframe_wasm.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url));
@@ -28,17 +28,18 @@ test('without a validated design, no printing, PDF library request or clipboard 
     assert.match(errors[2], /Calculate/);
 });
 
-for (const [style, top, sides, margin, metric, shift = 0] of [
+for (const [style, top, sides, margin, metric, shift = 0, side = 0] of [
     ['rabbet', 2, 2, 1/16, false],
     ['rabbet', 1.5, 2, 0, true],
     ['rabbet', 2, 2, 1/16, false, .25],
+    ['rabbet', 2, 2, 1/16, false, .25, -.5],
     ['rabbet', 0, 0, 1/16, false],
     ['sight_size', 0, 0, 1/16, true],
 ]) {
-    test(`cut sheet ${style} borders ${top}/${sides} margin ${margin} shift ${shift}`, () => {
+    test(`cut sheet ${style} borders ${top}/${sides} margin ${margin} shift ${shift}/${side}`, () => {
         const design = new WasmFrameDesign(8, 12);
         Object.assign(design, {
-            frameStyle: style, matBottomWeight: shift, matWidthTopBottom: top, matWidthSides: sides,
+            frameStyle: style, matBottomWeight: shift, matRightWeight: side, matWidthTopBottom: top, matWidthSides: sides,
             matOverlap: 1/8, rabbetWidth: 3/8, assemblyMargin: margin,
         });
         const fmt = n => metric ? (n * 25.4).toFixed(2) + ' mm' : n + '"';
@@ -70,9 +71,12 @@ for (const [style, top, sides, margin, metric, shift = 0] of [
         if (top === 2) {
             assert.deepEqual([h, w], [12.375, 16.375]);
             if (shift) {
-                assert.ok(text.includes('From cut edge (top): 2.0625"'));
-                assert.ok(text.includes('Visible border (bottom): 2.25"'));
-                assert.equal(values[values.indexOf('From edge bottom:') + 1], '2.5625"');
+                assert.ok(text.includes('From cut edge (Top): 2.0625"'));
+                assert.ok(text.includes('Visible border (Bottom): 2.25"'));
+                assert.equal(values[values.indexOf('Bottom from edge:') + 1], '2.5625"');
+                const sides = side ? ['Left from edge:', 'Right from edge:'] : ['Left & right from edge:'];
+                assert.deepEqual(sides.map(label => values[values.indexOf(label) + 1]),
+                    side ? ['2.8125"', '1.8125"'] : ['2.3125"']);
             } else {
                 assert.ok(text.includes('From cut edge: 2.3125"'));
                 assert.equal(values[values.indexOf('From each edge:') + 1], '2.3125"');
@@ -82,19 +86,38 @@ for (const [style, top, sides, margin, metric, shift = 0] of [
     });
 }
 
-test('a legacy configuration recenters a weighted mat', () => {
+function loadConfig(config) {
     const configCode = html.slice(html.indexOf('function applyConfigToForm('), html.indexOf('function loadConfigIntoForm('));
-    const inputs = { 'mat-bottom-weight': .5 };
+    let result;
     const context = {
-        document: { getElementById: () => ({}) },
-        setDimensionValue: (id, value) => { inputs[id] = value; },
-        setMatWidths() {},
+        document: { getElementById: () => ({}) }, bordersDiffer, matBordersFrom, setDimensionValue() {},
+        setMatBorders: (borders, overlap, separate) => { result = { ...borders, separate }; },
     };
     runInNewContext(configCode, context);
-    context.applyConfigToForm({ mat_width: 2 });
-    assert.equal(inputs['mat-bottom-weight'], 0);
-    context.applyConfigToForm({ mat_width_tb: 2, mat_width_lr: 2, mat_bottom_weight: .25 });
-    assert.equal(inputs['mat-bottom-weight'], .25);
+    context.applyConfigToForm(config);
+    return result;
+}
+const borders = (top, bottom, left, right, separate) => ({ top, bottom, left, right, separate });
+
+test('a saved configuration restores four borders', () => {
+    const saved = { mat_width_tb: 2, mat_width_lr: 2 };
+    assert.deepEqual(loadConfig({ ...saved, mat_bottom_weight: -.25, mat_right_weight: .5 }),
+        borders(2.25, 1.75, 1.5, 2.5, true));
+    assert.deepEqual(loadConfig(saved), borders(2, 2, 2, 2, false));
+    assert.deepEqual(loadConfig({ ...saved, separate_mat_borders: true }), borders(2, 2, 2, 2, true));
+    // Older versions stored a raised window without separate borders, along
+    // with four mirrored widths that ignored it.
+    assert.deepEqual(loadConfig({ ...saved, separate_mat_borders: false, mat_bottom_weight: .25,
+        mat_width_top: 2, mat_width_bottom: 2, mat_width_left: 2, mat_width_right: 2 }),
+        borders(1.75, 2.25, 2, 2, true));
+    assert.deepEqual(loadConfig({ ...saved, mat_bottom_weight: 9 }), borders(0, 4, 2, 2, true));
+});
+
+test('the original formats keep their borders', () => {
+    assert.deepEqual(loadConfig({ mat_width_top: 1, mat_width_bottom: 2, mat_width_left: 3, mat_width_right: 4 }),
+        borders(1, 2, 3, 4, true));
+    assert.deepEqual(loadConfig({ mat_width: 2 }), borders(2, 2, 2, 2, false));
+    assert.equal(loadConfig({ frame_width: 1 }), undefined);
 });
 
 test('the PDF timestamp stays clear of the QR image', async () => {

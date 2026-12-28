@@ -1229,25 +1229,6 @@ input::placeholder {
     color: var(--rf-text);
 }
 
-.toggle-checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    user-select: none;
-}
-
-.toggle-checkbox-label input[type="checkbox"] {
-    width: auto;
-    cursor: pointer;
-}
-
-.toggle-text {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--rf-text-muted);
-}
-
 .mat-borders-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -2887,6 +2868,11 @@ select:focus,
     cursor: pointer;
     border-radius: 4px;
     transition: all 0.15s ease;
+}
+
+.section-header-with-toggle .settings-unit-toggle button {
+    width: auto; /* phones stretch buttons */
+    padding: 4px 12px;
 }
 
 .settings-unit-toggle button:hover {

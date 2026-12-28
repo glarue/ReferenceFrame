@@ -83,6 +83,22 @@ impl WasmFrameDesign {
         self.inner.mat_bottom_weight = value;
     }
 
+    #[wasm_bindgen(getter, js_name = "matRightWeight")]
+    pub fn mat_right_weight(&self) -> f64 {
+        self.inner.mat_right_weight
+    }
+
+    #[wasm_bindgen(setter, js_name = "matRightWeight")]
+    pub fn set_mat_right_weight(&mut self, value: f64) {
+        self.inner.mat_right_weight = value;
+    }
+
+    /// Set the four visible borders. `same` applies the top one to every side.
+    #[wasm_bindgen(js_name = "setMatBorders")]
+    pub fn set_mat_borders(&mut self, top: f64, bottom: f64, left: f64, right: f64, same: bool) {
+        self.inner.set_mat_borders(referenceframe_core::frame::MatCuts { top, bottom, left, right }, same);
+    }
+
     #[wasm_bindgen(getter, js_name = "matWidthSides")]
     pub fn mat_width_sides(&self) -> f64 {
         self.inner.mat_width_sides

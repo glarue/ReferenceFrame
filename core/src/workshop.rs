@@ -160,7 +160,8 @@ pub fn fit_existing_frame(
     Ok(candidate)
 }
 
-/// Shared bridge envelope. All successful results are full designs in inches.
+/// Shared bridge envelope. All successful results are full designs in inches,
+/// with their borders grouped for the preview.
 pub fn fit_json(
     design: &FrameDesign,
     height: f64,
@@ -178,7 +179,7 @@ pub fn fit_json(
         None => ValidationConfig::default(),
     };
     match fit_existing_frame(design, height, width, outside, &config, mm) {
-        Ok(d) => serde_json::json!({"design": d}),
+        Ok(d) => serde_json::json!({"groups": d.mat_edge_groups(), "design": d}),
         Err(e) => serde_json::json!({"error": e}),
     }
     .to_string()
@@ -260,6 +261,10 @@ mod tests {
         let mut d = FrameDesign::default(); // window 7.75 x 11.75
         let borders = |top, bottom, left, right| MatCuts { top, bottom, left, right };
         d.set_mat_borders(borders(2.0, 3.0, 1.5, 2.5), false);
+        let preview: serde_json::Value =
+            serde_json::from_str(&fit_json(&d, 13.75, 16.75, false, None, false)).unwrap();
+        assert_eq!(preview["groups"][0]["edges"][0], "top");
+        assert_eq!(preview["groups"].as_array().unwrap().len(), 4);
         let fit = |h, w| fit_existing_frame(&d, h, w, false, &config, false);
         let fitted = fit(13.75, 16.75).unwrap();
         assert_eq!(fitted.visible_mat_borders(), borders(2.5, 3.5, 2.0, 3.0));
