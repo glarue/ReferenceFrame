@@ -241,6 +241,13 @@ impl FrameDesign {
         self.limit_mat_weight(self.mat_right_weight, self.mat_width_sides)
     }
 
+    /// Whether opposite borders match, ignoring mm conversion noise.
+    pub fn mat_is_centered(&self) -> bool {
+        [self.mat_shift(), self.mat_side_shift()]
+            .iter()
+            .all(|shift| 2.0 * shift.abs() < EQUAL_BORDER_TOLERANCE)
+    }
+
     /// Hold a weight to its pair's average, so neither border is negative.
     fn limit_mat_weight(&self, weight: f64, average: f64) -> f64 {
         if self.has_mat() {
@@ -287,6 +294,31 @@ impl FrameDesign {
             left: visible.left + hidden,
             right: visible.right + hidden,
         }
+    }
+
+    /// Sides with equal borders share one group, in top, bottom, left, right
+    /// order. Every client lists borders and guide settings this way.
+    pub fn mat_edge_groups(&self) -> Vec<MatEdgeGroup> {
+        if !self.has_mat() {
+            return Vec::new();
+        }
+        let (visible, cuts) = (self.visible_mat_borders(), self.mat_cuts());
+        let mut groups: Vec<MatEdgeGroup> = Vec::new();
+        for (edge, visible, cut) in [
+            (MatEdge::Top, visible.top, cuts.top),
+            (MatEdge::Bottom, visible.bottom, cuts.bottom),
+            (MatEdge::Left, visible.left, cuts.left),
+            (MatEdge::Right, visible.right, cuts.right),
+        ] {
+            match groups.iter_mut().find(|g| (g.cut - cut).abs() < EQUAL_BORDER_TOLERANCE) {
+                Some(group) => group.edges.push(edge),
+                None => groups.push(MatEdgeGroup { edges: vec![edge], label: String::new(), visible, cut }),
+            }
+        }
+        for group in &mut groups {
+            group.label = MatEdge::label(&group.edges);
+        }
+        groups
     }
 
     /// Calculate dimensions of the opening cut in the matboard
@@ -410,6 +442,54 @@ pub struct FramePiece {
 pub struct CutList {
     pub horizontal_pieces: Vec<FramePiece>,
     pub vertical_pieces: Vec<FramePiece>,
+}
+
+/// Borders closer than this (inches) are equal. It absorbs mm conversion only.
+const EQUAL_BORDER_TOLERANCE: f64 = 1e-6;
+
+/// A side of the finished mat, named as seen from the front.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum MatEdge {
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
+impl MatEdge {
+    /// "Top", "Top & bottom", "Top, left & right" or "All four edges"
+    fn label(edges: &[MatEdge]) -> String {
+        if edges.len() == 4 {
+            return "All four edges".to_string();
+        }
+        let mut label = String::new();
+        for (i, edge) in edges.iter().enumerate() {
+            let name = match edge {
+                MatEdge::Top => "Top",
+                MatEdge::Bottom => "Bottom",
+                MatEdge::Left => "Left",
+                MatEdge::Right => "Right",
+            };
+            if i == 0 {
+                label.push_str(name);
+            } else {
+                label.push_str(if i + 1 == edges.len() { " & " } else { ", " });
+                label.push_str(&name.to_lowercase());
+            }
+        }
+        label
+    }
+}
+
+/// Sides that share one border: the visible width and the distance from the
+/// trimmed mat edge to the window, in inches.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct MatEdgeGroup {
+    pub edges: Vec<MatEdge>,
+    pub label: String,
+    pub visible: f64,
+    pub cut: f64,
 }
 
 /// One distance per side of the finished mat, named as seen from the front.
@@ -658,6 +738,33 @@ mod tests {
         d.set_mat_borders(borders(2.5, 4.0, 1.0, 3.0), true);
         assert_eq!(d.visible_mat_borders(), borders(2.5, 2.5, 2.5, 2.5));
         assert!(d.symmetrical_mat);
+    }
+
+    #[test]
+    fn equal_edges_share_a_group() {
+        let labels = |t, b, l, r| {
+            let mut d = FrameDesign::default();
+            d.set_mat_borders(borders(t, b, l, r), false);
+            d.mat_edge_groups().into_iter().map(|g| g.label).collect::<Vec<_>>()
+        };
+        assert_eq!(labels(2.0, 2.0, 2.0, 2.0), ["All four edges"]);
+        assert_eq!(labels(3.0, 3.0, 2.0, 2.0), ["Top & bottom", "Left & right"]);
+        assert_eq!(labels(2.0, 2.5, 2.0, 2.0), ["Top, left & right", "Bottom"]);
+        assert_eq!(labels(1.0, 2.0, 3.0, 4.0), ["Top", "Bottom", "Left", "Right"]);
+        // 50.8 mm typed and converted, against an exact 2"
+        assert_eq!(labels(50.8 / 25.4, 2.0 + 1e-12, 2.0, 2.0), ["All four edges"]);
+    }
+
+    #[test]
+    fn edge_groups_report_visible_and_cut_distances() {
+        let mut d = FrameDesign::default();
+        d.set_mat_borders(borders(2.0, 2.5, 2.0, 2.0), false);
+        let groups = d.mat_edge_groups();
+        assert_eq!(groups[0].edges, [MatEdge::Top, MatEdge::Left, MatEdge::Right]);
+        assert_eq!((groups[0].visible, groups[0].cut), (2.0, 2.3125));
+        assert_eq!((groups[1].visible, groups[1].cut), (2.5, 2.8125));
+        d.frame_style = FrameStyle::SightSize;
+        assert!(d.mat_edge_groups().is_empty());
     }
 
     // ========================================================================

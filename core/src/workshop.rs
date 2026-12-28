@@ -1,6 +1,6 @@
 //! One immutable set of measurements for calculator views, cut sheets and print.
 //! Dimension pairs are (height, width) in inches. Clients format them for display.
-use crate::frame::{FrameDesign, FramePiece, FrameStyle, MatCuts};
+use crate::frame::{FrameDesign, FramePiece, FrameStyle, MatCuts, MatEdgeGroup};
 use crate::validation::{validate_design, ValidationConfig, ValidationResult};
 use serde::Serialize;
 
@@ -20,9 +20,8 @@ pub struct WorkshopSummary {
     pub mat_width_top_bottom: f64,
     pub mat_width_sides: f64,
     pub mat_overlap: f64,
-    pub mat_bottom_weight: f64,
-    pub mat_visible_top: f64,
-    pub mat_visible_bottom: f64,
+    pub mat_centered: bool,
+    pub mat_groups: Vec<MatEdgeGroup>,
     pub mat_cuts: Option<MatCuts>,
     pub rabbet_width: f64,
     pub rabbet_depth: f64,
@@ -64,9 +63,8 @@ impl FrameDesign {
             mat_width_top_bottom: self.mat_width_top_bottom,
             mat_width_sides: self.mat_width_sides,
             mat_overlap: self.mat_overlap,
-            mat_bottom_weight: self.mat_shift(),
-            mat_visible_top: self.visible_mat_borders().top,
-            mat_visible_bottom: self.visible_mat_borders().bottom,
+            mat_centered: self.mat_is_centered(),
+            mat_groups: self.mat_edge_groups(),
             mat_cuts: self.has_mat().then(|| self.mat_cuts()),
             rabbet_width: self.rabbet_width,
             rabbet_depth: self.rabbet_depth,
@@ -134,7 +132,19 @@ pub fn fit_existing_frame(
     let mut candidate = design.clone();
     candidate.mat_width_top_bottom = vertical;
     candidate.mat_width_sides = horizontal;
-    candidate.symmetrical_mat = (vertical - horizontal).abs() < 1e-9;
+    for (weight, average, pair) in [
+        (design.mat_bottom_weight, vertical, "top and bottom"),
+        (design.mat_right_weight, horizontal, "left and right"),
+    ] {
+        if weight.abs() > average {
+            return Err(format!(
+                "This frame is too small to keep the difference between your {pair} borders."
+            ));
+        }
+    }
+    candidate.symmetrical_mat = (vertical - horizontal).abs() < 1e-9
+        && design.mat_bottom_weight == 0.0
+        && design.mat_right_weight == 0.0;
     let outcome = crate::constraints::apply_input_constraints(&candidate, config, mm);
     if let Some(adjustment) = outcome.adjustments.first() {
         return Err(format!(
@@ -242,6 +252,41 @@ mod tests {
             d.get_mat_opening_dimensions()
         );
         assert_eq!(d, FrameDesign::default());
+    }
+
+    #[test]
+    fn fit_keeps_differences_or_explains_why_it_cannot() {
+        let config = ValidationConfig::default();
+        let mut d = FrameDesign::default(); // window 7.75 x 11.75
+        let borders = |top, bottom, left, right| MatCuts { top, bottom, left, right };
+        d.set_mat_borders(borders(2.0, 3.0, 1.5, 2.5), false);
+        let fit = |h, w| fit_existing_frame(&d, h, w, false, &config, false);
+        let fitted = fit(13.75, 16.75).unwrap();
+        assert_eq!(fitted.visible_mat_borders(), borders(2.5, 3.5, 2.0, 3.0));
+        assert!(!fitted.symmetrical_mat);
+        for (h, w, pair) in [(8.25, 16.75, "top and bottom"), (13.75, 12.25, "left and right")] {
+            assert_eq!(
+                fit(h, w).unwrap_err(),
+                format!("This frame is too small to keep the difference between your {pair} borders.")
+            );
+        }
+    }
+
+    #[test]
+    fn summary_groups_borders_and_reports_centering() {
+        let config = ValidationConfig::default();
+        let mut d = FrameDesign::default();
+        let json = |d: &FrameDesign| serde_json::to_value(d.workshop_summary(0.125, 0.0625, &config, false)).unwrap();
+        let even = json(&d);
+        assert_eq!(even["matCentered"], true);
+        assert_eq!(even["matGroups"][0]["label"], "All four edges");
+        d.mat_right_weight = 1e-12; // conversion noise
+        assert_eq!(json(&d)["matCentered"], true);
+        d.mat_right_weight = -0.5;
+        let uneven = json(&d);
+        assert_eq!(uneven["matCentered"], false);
+        assert_eq!(uneven["matGroups"][1]["edges"], serde_json::json!(["left"]));
+        assert_eq!(uneven["matCuts"]["right"], 1.8125);
     }
 
     #[test]
