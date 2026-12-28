@@ -107,14 +107,20 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
   exact rabbet opening is still what the diagrams draw. Mat cuts start at
   the trimmed outer edges. A fitted panel must extend past the visible opening
   for rabbet and sight-size frames. Errors block cut sheets, warnings allow them.
-- **Bottom weighting.** `mat_bottom_weight` shifts the window up in inches.
-  The top visible border loses that amount and the bottom gains it.
-  Missing values in older designs mean zero. The opening, outside and mat
-  window dimensions stay fixed. The cut offsets and artwork origin move.
+- **Mat borders.** Each side of the mat can differ. `mat_width_top_bottom` and
+  `mat_width_sides` hold each pair's average, which alone sets the frame and
+  blank sizes. `mat_bottom_weight` and `mat_right_weight` hold how far the
+  bottom and right borders exceed it, in inches. They may be negative, and
+  missing values mean zero. Convert with `set_mat_borders` and
+  `visible_mat_borders`, never in the clients. `mat_edge_groups` groups equal
+  edges for results, cut sheets and the window guide.
+  `symmetrical_mat` only records the Same choice.
 - **Shareable URLs.** A design is packed into a fixed-point binary payload,
   base64url-encoded, and carried in `?d=`.
-  - Centered designs retain v2 (39 bytes). A nonzero mat shift adds a
-    three-byte field and uses v3 (42 bytes). The decoder accepts v0 through v3.
+  - Centered designs retain v2 (39 bytes). A larger bottom border
+    adds a three-byte field (v3, 42 bytes). A larger top border, or uneven
+    sides, adds two signed three-byte fields instead (v4, 45 bytes). The
+    encoder picks the oldest format that fits. The decoder accepts v0 through v4.
     Artwork images stay out of the payload.
   - New fields are appended and the version bumped.
   - Both platforms encode links: web share links, and the QR code in the

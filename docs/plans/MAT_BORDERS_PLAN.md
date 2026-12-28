@@ -1,6 +1,6 @@
 # Independent mat borders and a condensed window guide
 
-**Status:** approved 2026-12-28. Not started.
+**Status:** implemented 2026-12-28 on the `mat-borders` branches. Not released.
 Targets the release after app 1.19.0 (build 68). Covers core, web and iOS.
 
 ## Why

@@ -18,12 +18,12 @@ A picture-frame design calculator for woodworkers, built on a shared Rust core.
   - traditional **rabbet**, where the lip overlaps the art
   - **sight-size**, where the opening equals the art and the lip holds oversized glazing and backing
   - float frames are planned (`FLOAT_FRAME_PLAN.md`)
-- **Mats** support separate horizontal and vertical borders and configurable overlap. Bottom weighting shifts the window up without changing the outer size.
+- **Mats** have configurable overlap and either the same border all round or a different one on each side. Changing one border resizes the frame and leaves the other three alone. For a bottom-weighted mat, choose Different and enter a larger bottom border.
 - **Fit an existing frame** previews borders from a visible opening or outside measurements. Enter the moulding width first when measuring the outside.
 - **Workbench** has its own mobile tab and a button in the web header. It groups matching rails in pairs or all four for a square frame. Tap anywhere on a row once per cut. A half-filled box shows the first rail in a pair, and a four-part grid tracks square frames. Each panel and mat cut has its own check.
   - Tap a completed row to reset just that row to zero. Undo reverses the last action, including clearing all checks.
   - Changing the cut plan clears progress. The illustrations show orientation and materials. Use the printed measurements for cuts.
-  - **Mat cutting plan** opens for matted frames. The window guide works without stock dimensions. Place the fitted blank face down, mark the top on the back and choose the edge against the parallel guide. Use the displayed distance from that edge, including any mat hidden under the frame lip. Check your cutter’s instructions for blade direction, depth and stop calibration.
+  - **Mat cutting plan** opens for matted frames. The window guide works without stock dimensions. Place the fitted blank face down and follow the marks to make on the back. Edges are named from the front, so face down the left edge is on your right. Edges needing the same distance share one setting. Use the displayed distance from the edge, including any mat hidden under the frame lip. Check your cutter’s instructions for blade direction, depth and stop calibration.
   - To size the blank, enter the squared sheet height and width. Set **Max pass** to the usable cutting length if space is limited. Disable rotation for directional stock. Select a layout for numbered straight cuts, measuring from the indicated edges. Only the numbered lines are cuts for this blank.
   - **Largest offcut** preserves the largest intact rectangle. **Most matching mats** maximizes the additional blanks available across the offcuts. Dashed outlines show one layout for those future blanks. Both assume full-length cuts on each piece and negligible material loss to the knife. The planner falls back to largest offcut with a notice for unusually large searches.
   - **Sizes** offers common sheets, the last five you used and any you save, including offcuts. Recent and saved sizes stay on the device and are not included in backups. Changing the design clears the current sheet. Switching units converts it on the web and clears it on iOS.
@@ -57,9 +57,10 @@ missing items. Replace asks before overwriting the library. A backup can contain
 artwork images and should be kept private. Web backups use a different format.
 
 Share links carry base64url design data in `?d=`. Centered designs use v2
-(39 bytes). Bottom-weighted mats use v3 (42 bytes) and need a web reader that
-understands the shift. The web reader still opens v0 through v2 links. The
-links and QR codes omit artwork images.
+(39 bytes). A larger bottom border uses v3 (42 bytes). A larger top border, or
+left and right borders that differ, uses v4 (45 bytes). The web app opens v0
+through v4 links. A page cached from before a format was added reports an error
+instead of opening it. The links and QR codes omit artwork images.
 
 ## Architecture
 
