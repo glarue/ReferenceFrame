@@ -516,13 +516,15 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         layouts(selected);
     });
     back.addEventListener('click', returnToBench);
-    page.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
+    // Focus may be on the body after clicking plain text. Capture Escape before
+    // the dialog handler closes Workbench with the planner still showing.
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !page.hidden) {
             event.preventDefault();
             event.stopPropagation();
             returnToBench();
         }
-    });
+    }, true);
     const fields = field('stock-fields');
     // A first click replaces an existing measurement. Subsequent clicks edit it.
     fields.addEventListener('focusin', ({ target }) => {

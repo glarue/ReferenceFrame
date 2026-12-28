@@ -207,6 +207,9 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
     open.addEventListener('click', () => {
         if (!summary) return;
         renderBench();
+        // The planner renders for one design when opened from the checklist.
+        field('mat-planner').hidden = true;
+        field('bench-main').hidden = false;
         openDialog('bench-modal');
         field('bench-content').scrollTop = 0;
     });

@@ -189,6 +189,14 @@ test('reopening starts at the progress and rails even after scrolling to clear',
     assert.equal(field('bench-progress').textContent, '1 of 8 cuts done');
 });
 
+test('opening always starts on the checklist, never on a planner left from an earlier design', () => {
+    const { open, field } = setup();
+    field('bench-main').hidden = true;
+    field('mat-planner').hidden = false;
+    open(job);
+    assert.ok(!field('bench-main').hidden && field('mat-planner').hidden);
+});
+
 test('Workbench inks preserve distinct palette choices with contrast on tinted rows', () => {
     const presets = JSON.parse(readFileSync(new URL('../../core/data/presets.json', import.meta.url), 'utf8'));
     const colors = Object.values(presets.colors.palette).map(value => '#' + value);

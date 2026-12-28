@@ -33,7 +33,8 @@ function setup(solve, storage = () => ({ getItem() { return null; }, setItem() {
         focus() { document.activeElement = this; },
     });
     const get = id => inputs[id] ??= createElement(id);
-    const document = { createElement, createElementNS: (_, tag) => createElement(tag), getElementById: get };
+    const document = { createElement, createElementNS: (_, tag) => createElement(tag), getElementById: get,
+        addEventListener(event, callback, capture) { if (capture) this[event] = callback; } };
     let metric = false;
     const update = attachMatPlanner({
         document, solve, sizes, isMetric: () => metric,
@@ -69,9 +70,16 @@ test('the window guide needs no stock and Back and Escape return focus to Workbe
     assert.equal(document.activeElement, get('plan-mat'));
     get('plan-mat').click();
     assert.equal(get('guide-edges').children[3].attrs['aria-pressed'], 'true');
-    get('mat-planner').keydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+    // Clicking plain text leaves focus on the body, outside the planner.
+    document.activeElement = null;
+    let stopped = 0;
+    const escape = { key: 'Escape', preventDefault() {}, stopPropagation() { stopped++; } };
+    document.keydown(escape);
+    assert.equal(stopped, 1);
     assert.equal(document.activeElement, get('plan-mat'));
     assert.ok(!get('bench-main').hidden && get('mat-planner').hidden);
+    document.keydown(escape);
+    assert.equal(stopped, 1, 'a second Escape closes the Workbench dialog');
     update({ hasMat: false }, true);
     assert.ok(get('plan-mat').hidden);
 });
