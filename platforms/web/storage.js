@@ -19,6 +19,7 @@ const STORAGE_KEYS = {
     CUSTOM_DEFAULTS: 'frame_designer_custom_defaults',
     DISPLAY_FORMAT: 'frame_designer_display_format',
     HISTORY: 'referenceframe_history',
+    // Cleared by clearAllData, not yet included in backups
     MAT_STOCK: 'referenceframe_mat_stock',
     // Keys used directly by index.html (listed here so backup/restore and
     // clearAllData cover them)
