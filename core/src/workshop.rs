@@ -198,7 +198,8 @@ mod tests {
         );
         assert_eq!(after.mat_cuts().top, 1.9375);
         assert_eq!(after.mat_cuts().bottom, 2.6875);
-        assert_eq!(after.mat_cuts().sides, 2.3125);
+        assert_eq!(after.mat_cuts().left, 2.3125);
+        assert_eq!(after.mat_cuts().right, 2.3125);
         assert_eq!(
             FrameDesign::interpolate(&before, &after, 0.5).mat_shift(),
             0.1875
@@ -210,7 +211,7 @@ mod tests {
         let restored =
             crate::history::DesignHistory::from_json(&history.to_json().unwrap()).unwrap();
         assert_eq!(restored.entries[0].design.mat_shift(), 0.375);
-        for (input, limit) in [(3.0, 2.0), (-1.0, 0.0)] {
+        for (input, limit) in [(3.0, 2.0), (-3.0, -2.0)] {
             after.mat_bottom_weight = input;
             assert!(validate_design(&after, &config, false).has_errors());
             let result = crate::constraints::apply_input_constraints(&after, &config, false);
@@ -270,7 +271,10 @@ mod tests {
             cuts.top + cuts.bottom + summary.mat_opening.0,
             summary.fitted.0
         );
-        assert_eq!(2.0 * cuts.sides + summary.mat_opening.1, summary.fitted.1);
+        assert_eq!(
+            cuts.left + cuts.right + summary.mat_opening.1,
+            summary.fitted.1
+        );
         assert_eq!(summary.horizontal_piece.outside_length, summary.outside.1);
         assert_eq!(summary.vertical_piece.inside_length, summary.inside.0);
         assert_eq!(

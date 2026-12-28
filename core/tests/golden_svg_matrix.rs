@@ -28,6 +28,7 @@ fn base_design() -> FrameDesign {
         artwork_height: 10.0,
         mat_width_top_bottom: 0.0,
         mat_bottom_weight: 0.0,
+        mat_right_weight: 0.0,
         mat_width_sides: 0.0,
         mat_overlap: 0.125,
         rabbet_width: 0.375,

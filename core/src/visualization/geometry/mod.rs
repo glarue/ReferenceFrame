@@ -627,6 +627,30 @@ mod tests {
     use crate::visualization::test_helpers::test_design;
 
     #[test]
+    fn right_weight_moves_window_and_artwork_sideways() {
+        let style = DiagramStyle::default();
+        for (wide, weight) in [(false, 0.5), (false, -0.5), (true, 0.5), (true, -0.5)] {
+            let mut design = test_design();
+            if wide {
+                design.artwork_width = 100.0;
+            }
+            let plain = PlanViewGeometry::from_design(&design, 800.0, 600.0, &style);
+            design.mat_right_weight = weight;
+            let g = PlanViewGeometry::from_design(&design, 800.0, 600.0, &style);
+            let shift = weight * g.scale;
+            let window = g.mat_opening.unwrap();
+            assert_eq!(g.frame_outer, plain.frame_outer);
+            assert_eq!(g.artwork, plain.artwork.translated(-shift, 0.0));
+            assert_eq!(window, plain.mat_opening.unwrap().translated(-shift, 0.0));
+            assert_eq!(g.use_axis_break_x, wide);
+            if wide {
+                assert!((plain.break_x_start - g.break_x_start - shift).abs() < 1e-6);
+                assert!(g.break_x_start > window.left() && g.break_x_end < window.right());
+            }
+        }
+    }
+
+    #[test]
     fn test_plan_view_geometry() {
         let design = test_design();
         let style = DiagramStyle::default();

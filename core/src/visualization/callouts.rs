@@ -103,8 +103,8 @@ pub fn generate_plan_callouts(
                 )
             };
             callouts.push(DimensionCallout::new(
-                cuts.sides,
-                cut_label(if weighted { "Side" } else { "Mat" }, cuts.sides, visible.sides),
+                cuts.left,
+                cut_label(if weighted { "Side" } else { "Mat" }, cuts.left, visible.left),
                 DimensionType::MatCutWidth,
                 mat_cut_start,
                 mat_cut_end,
@@ -115,7 +115,7 @@ pub fn generate_plan_callouts(
             // even if one of them happens to match the side cut.
             let fitted = geometry.fitted_mat(design);
             let x = geometry.frame_outer.left() - frame_half_stroke;
-            if weighted || (visible.top - visible.sides).abs() > MAT_DIMENSION_TOLERANCE {
+            if weighted || (visible.top - visible.left).abs() > MAT_DIMENSION_TOLERANCE {
                 callouts.push(DimensionCallout::new(
                     cuts.top,
                     cut_label(if weighted { "Top" } else { "Mat" }, cuts.top, visible.top),

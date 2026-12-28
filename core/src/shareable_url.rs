@@ -110,6 +110,7 @@ impl ShareableParams {
             artwork_width: self.artwork_width,
             mat_width_top_bottom: mat_tb,
             mat_bottom_weight: if self.include_mat { self.mat_bottom_weight } else { 0.0 },
+            mat_right_weight: 0.0,
             mat_width_sides: mat_sides,
             mat_overlap,
             rabbet_width: self.rabbet_width,
@@ -1291,6 +1292,7 @@ mod tests {
             frame_style: FrameStyle::Rabbet,
             float_reveal: 0.0,
             mat_bottom_weight: 0.0,
+            mat_right_weight: 0.0,
         }
     }
 

@@ -79,9 +79,9 @@ fn panels(design: &FrameDesign, mat_key: Option<&str>, art: &mut BTreeMap<&'stat
         let outer = panel(&mat.hex, "#A3987F", "", "");
         let cuts = design.mat_cuts();
         let (left, top, right, bottom) = (
-            num(x + cuts.sides * scale),
+            num(x + cuts.left * scale),
             num(y + cuts.top * scale),
-            num(x + w - cuts.sides * scale),
+            num(x + w - cuts.right * scale),
             num(y + h - cuts.bottom * scale),
         );
         let hole = format!("M{left} {top}H{right}V{bottom}H{left}Z");

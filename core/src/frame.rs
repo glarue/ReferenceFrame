@@ -44,9 +44,12 @@ pub struct FrameDesign {
 
     // Mat configuration
     pub mat_width_top_bottom: f64,
-    /// Upward window shift. Opposite border adjustments keep the outside fixed.
+    /// Signed offset within the top/bottom pair, whose average is
+    /// `mat_width_top_bottom`: top = average - weight, bottom = average + weight.
     pub mat_bottom_weight: f64,
     pub mat_width_sides: f64,
+    /// The same for the sides: left = average - weight, right = average + weight.
+    pub mat_right_weight: f64,
     pub mat_overlap: f64,
 
     // Frame dimensions
@@ -89,6 +92,7 @@ impl Default for FrameDesign {
             artwork_height: d.artwork_height,
             mat_width_top_bottom: d.mat_width,
             mat_bottom_weight: 0.0,
+            mat_right_weight: 0.0,
             mat_width_sides: d.mat_width,
             mat_overlap: d.mat_overlap,
             rabbet_width: d.rabbet_width,
@@ -227,21 +231,49 @@ impl FrameDesign {
         ((h - m).max(0.0), (w - m).max(0.0))
     }
 
-    /// Effective shift, including during animation overshoot.
+    /// Effective upward window shift, including during animation overshoot.
     pub fn mat_shift(&self) -> f64 {
+        self.limit_mat_weight(self.mat_bottom_weight, self.mat_width_top_bottom)
+    }
+
+    /// Effective leftward window shift.
+    pub fn mat_side_shift(&self) -> f64 {
+        self.limit_mat_weight(self.mat_right_weight, self.mat_width_sides)
+    }
+
+    /// Hold a weight to its pair's average, so neither border is negative.
+    fn limit_mat_weight(&self, weight: f64, average: f64) -> f64 {
         if self.has_mat() {
-            self.mat_bottom_weight.clamp(0.0, self.mat_width_top_bottom.max(0.0))
+            let limit = average.max(0.0);
+            weight.clamp(-limit, limit)
         } else {
             0.0
         }
     }
 
+    /// Set the visible borders. `same` applies the top border to every side.
+    /// Negative borders become zero.
+    pub fn set_mat_borders(&mut self, borders: MatCuts, same: bool) {
+        let top = borders.top.max(0.0);
+        let [bottom, left, right] = if same {
+            [top; 3]
+        } else {
+            [borders.bottom, borders.left, borders.right].map(|b| b.max(0.0))
+        };
+        self.mat_width_top_bottom = (top + bottom) / 2.0;
+        self.mat_bottom_weight = (bottom - top) / 2.0;
+        self.mat_width_sides = (left + right) / 2.0;
+        self.mat_right_weight = (right - left) / 2.0;
+        self.symmetrical_mat = same;
+    }
+
     pub fn visible_mat_borders(&self) -> MatCuts {
-        let shift = self.mat_shift();
+        let (up, left) = (self.mat_shift(), self.mat_side_shift());
         MatCuts {
-            top: self.mat_width_top_bottom - shift,
-            bottom: self.mat_width_top_bottom + shift,
-            sides: self.mat_width_sides,
+            top: self.mat_width_top_bottom - up,
+            bottom: self.mat_width_top_bottom + up,
+            left: self.mat_width_sides - left,
+            right: self.mat_width_sides + left,
         }
     }
 
@@ -252,7 +284,8 @@ impl FrameDesign {
         MatCuts {
             top: visible.top + hidden,
             bottom: visible.bottom + hidden,
-            sides: visible.sides + hidden,
+            left: visible.left + hidden,
+            right: visible.right + hidden,
         }
     }
 
@@ -341,6 +374,7 @@ impl FrameDesign {
             artwork_width: lerp(from.artwork_width, to.artwork_width, t),
             artwork_height: lerp(from.artwork_height, to.artwork_height, t),
             mat_bottom_weight: lerp(from.mat_bottom_weight, to.mat_bottom_weight, t),
+            mat_right_weight: lerp(from.mat_right_weight, to.mat_right_weight, t),
             mat_width_top_bottom: lerp(from.mat_width_top_bottom, to.mat_width_top_bottom, t),
             mat_width_sides: lerp(from.mat_width_sides, to.mat_width_sides, t),
             mat_overlap: lerp(from.mat_overlap, to.mat_overlap, t),
@@ -378,11 +412,13 @@ pub struct CutList {
     pub vertical_pieces: Vec<FramePiece>,
 }
 
+/// One distance per side of the finished mat, named as seen from the front.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct MatCuts {
     pub top: f64,
     pub bottom: f64,
-    pub sides: f64,
+    pub left: f64,
+    pub right: f64,
 }
 
 #[cfg(test)]
@@ -575,6 +611,53 @@ mod tests {
 
         assert_pair(design.get_visible_dimensions(), (13.75, 15.75), "asym_visible");
         assert_pair(design.get_frame_outside_dimensions(), (15.25, 17.25), "asym_outside");
+    }
+
+    // ========================================================================
+    // Independent borders
+    // ========================================================================
+
+    fn borders(top: f64, bottom: f64, left: f64, right: f64) -> MatCuts {
+        MatCuts { top, bottom, left, right }
+    }
+
+    #[test]
+    fn four_borders_round_trip_and_size_the_frame() {
+        let mut d = FrameDesign::default();
+        let before = d.get_frame_outside_dimensions();
+        for b in [
+            borders(2.0, 2.0, 2.0, 2.0),
+            borders(3.0, 1.0, 2.0, 2.0),
+            borders(1.0, 2.5, 3.0, 0.0),
+            borders(0.0, 4.0, 1.0, 2.0),
+        ] {
+            d.set_mat_borders(b, false);
+            assert_eq!(d.visible_mat_borders(), b);
+            // The default mat is 2" on every side
+            let after = d.get_frame_outside_dimensions();
+            assert_eq!(after.0 - before.0, b.top + b.bottom - 4.0);
+            assert_eq!(after.1 - before.1, b.left + b.right - 4.0);
+            let cuts = d.mat_cuts();
+            let fitted = d.get_fitted_component_dimensions();
+            let window = d.get_mat_opening_dimensions();
+            assert_eq!(cuts.top + window.0 + cuts.bottom, fitted.0);
+            assert_eq!(cuts.left + window.1 + cuts.right, fitted.1);
+        }
+    }
+
+    #[test]
+    fn a_negative_border_becomes_zero_without_moving_the_others() {
+        let mut d = FrameDesign::default();
+        d.set_mat_borders(borders(-1.0, 3.0, 2.0, 2.0), false);
+        assert_eq!(d.visible_mat_borders(), borders(0.0, 3.0, 2.0, 2.0));
+    }
+
+    #[test]
+    fn same_uses_the_top_border() {
+        let mut d = FrameDesign::default();
+        d.set_mat_borders(borders(2.5, 4.0, 1.0, 3.0), true);
+        assert_eq!(d.visible_mat_borders(), borders(2.5, 2.5, 2.5, 2.5));
+        assert!(d.symmetrical_mat);
     }
 
     // ========================================================================

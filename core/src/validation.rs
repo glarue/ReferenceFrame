@@ -330,7 +330,8 @@ pub fn validate_design(design: &FrameDesign, config: &ValidationConfig, use_mm: 
     let numeric_fields = [
         ("artwork_width", "Artwork width", design.artwork_width),
         ("artwork_height", "Artwork height", design.artwork_height),
-        ("mat_bottom_weight", "Window shift", design.mat_bottom_weight),
+        ("mat_bottom_weight", "Top/bottom offset", design.mat_bottom_weight),
+        ("mat_right_weight", "Left/right offset", design.mat_right_weight),
         ("mat_width_top_bottom", "Mat width (top/bottom)", design.mat_width_top_bottom),
         ("mat_width_sides", "Mat width (sides)", design.mat_width_sides),
         ("mat_overlap", "Mat overlap", design.mat_overlap),
@@ -538,9 +539,13 @@ pub fn validate_design(design: &FrameDesign, config: &ValidationConfig, use_mm: 
 
     // Mat overlap bounds (when mat is present)
     if design.has_mat() {
-        if design.mat_shift() != design.mat_bottom_weight {
-            result.add(ValidationIssue::error("mat_bottom_weight",
-                "Window shift must be between zero and the vertical mat border."));
+        for (field, limited, weight) in [
+            ("mat_bottom_weight", design.mat_shift(), design.mat_bottom_weight),
+            ("mat_right_weight", design.mat_side_shift(), design.mat_right_weight),
+        ] {
+            if limited != weight {
+                result.add(ValidationIssue::error(field, "Mat borders cannot be negative."));
+            }
         }
         if design.mat_overlap < config.min_mat_overlap {
             result.add(ValidationIssue::error(

@@ -46,7 +46,8 @@ pub struct ConstraintOutcome {
 /// Apply the input-constraint policy to a copy of `design`.
 ///
 /// Normalizations (silent):
-/// - `symmetrical_mat` → sides mirror top/bottom
+/// - `symmetrical_mat` → sides mirror top/bottom, unless a border offset
+///   makes the mat uneven, which clears the flag
 /// - `no_artwork_margin` → `mat_overlap` = 0
 /// - `float_reveal` ≥ 0
 ///
@@ -54,6 +55,7 @@ pub struct ConstraintOutcome {
 /// - frame width/depth and rabbet width/depth ≥ 1/16"
 /// - `mat_overlap` ≤ min(artwork)/2 − `min_visible_opening`, floored at 0
 ///   (only when the design has a mat)
+/// - `mat_bottom_weight` / `mat_right_weight` within ± the pair's average border
 /// - `rabbet_width` ≤ frame width − `min_lip_width` (Rabbet and SightSize;
 ///   Float only ≤ frame width until Float Phase 2)
 /// - `rabbet_depth` ≤ frame depth − `min_face_depth`
@@ -85,12 +87,20 @@ pub fn apply_input_constraints(
         d.float_reveal = 0.0;
     }
 
-    if d.has_mat() && d.mat_bottom_weight.is_finite() {
-        let shift = d.mat_shift();
-        if shift != d.mat_bottom_weight {
-            record("mat_bottom_weight", d.mat_bottom_weight, shift,
-                format!("Window shift limited to {} to keep the mat inside the frame", fmt(shift)));
-            d.mat_bottom_weight = shift;
+    if d.has_mat() {
+        let (up, left) = (d.mat_shift(), d.mat_side_shift());
+        for (field, limited, weight) in [
+            ("mat_bottom_weight", up, &mut d.mat_bottom_weight),
+            ("mat_right_weight", left, &mut d.mat_right_weight),
+        ] {
+            if weight.is_finite() && limited != *weight {
+                record(field, *weight, limited,
+                    "Mat borders limited to keep the window inside the frame".to_string());
+                *weight = limited;
+            }
+        }
+        if d.mat_bottom_weight != 0.0 || d.mat_right_weight != 0.0 {
+            d.symmetrical_mat = false;
         }
     }
 
@@ -332,6 +342,29 @@ mod tests {
         assert!(close(o.design.mat_width_sides, 3.0));
         assert!(close(o.design.mat_overlap, 0.0));
         assert!(close(o.design.float_reveal, 0.0));
+    }
+
+    #[test]
+    fn a_legacy_symmetrical_weighted_mat_becomes_different_unchanged() {
+        let d = FrameDesign { symmetrical_mat: true, mat_bottom_weight: 0.375, ..FrameDesign::default() };
+        let o = apply(&d);
+        assert!(!o.design.symmetrical_mat && o.adjustments.is_empty());
+        assert_eq!(o.design.visible_mat_borders(), d.visible_mat_borders());
+        assert_eq!(o.design.get_frame_outside_dimensions(), d.get_frame_outside_dimensions());
+        assert!(apply(&FrameDesign::default()).design.symmetrical_mat);
+    }
+
+    #[test]
+    fn side_weight_is_limited_to_the_side_border() {
+        for (input, limit) in [(3.0, 2.0), (-3.0, -2.0)] {
+            let d = FrameDesign { mat_right_weight: input, ..FrameDesign::default() };
+            assert!(crate::validation::validate_design(&d, &ValidationConfig::default(), false).has_errors());
+            let o = apply(&d);
+            assert_eq!(o.design.mat_right_weight, limit);
+            assert_eq!(o.adjustments[0].field, "mat_right_weight");
+        }
+        let d = FrameDesign { mat_right_weight: f64::NAN, ..FrameDesign::default() };
+        assert!(crate::validation::validate_design(&d, &ValidationConfig::default(), false).has_errors());
     }
 
     #[test]

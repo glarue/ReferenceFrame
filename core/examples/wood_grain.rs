@@ -48,6 +48,7 @@ fn design(art_w: f64, art_h: f64, mat: f64, fw: f64) -> FrameDesign {
         frame_material_depth: 0.75, assembly_margin: 0.0625, symmetrical_mat: true, no_artwork_margin: false,
         frame_style: FrameStyle::Rabbet, float_reveal: 0.0,
         mat_bottom_weight: 0.0,
+        mat_right_weight: 0.0,
     }
 }
 
