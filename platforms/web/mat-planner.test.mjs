@@ -9,7 +9,12 @@ await init({ module_or_path: readFileSync(new URL('pkg/referenceframe_wasm_bg.wa
 
 const design = {
     hasMat: true, fitted: [10, 14], matOpening: [6, 8],
-    matCuts: { top: 1.5, bottom: 2.5, sides: 3 },
+    matCuts: { top: 1.5, bottom: 2.5, left: 3, right: 3 },
+    matGroups: [
+        { edges: ['top'], label: 'Top', visible: 1.1875, cut: 1.5 },
+        { edges: ['bottom'], label: 'Bottom', visible: 2.1875, cut: 2.5 },
+        { edges: ['left', 'right'], label: 'Left & right', visible: 2.6875, cut: 3 },
+    ],
 };
 const plan = {
     blankHeight: 10, blankWidth: 14, rotated: false,
@@ -49,14 +54,83 @@ function setup(solve, storage = () => ({ getItem() { return null; }, setItem() {
     return { get, document, sizes, picker, pick, update, switchUnit() { metric = !metric; update(design, false); } };
 }
 
-test('rotating a weighted blank preserves top, bottom and side offsets in all four orientations', () => {
-    assert.deepEqual([0, 1, 2, 3].map(i => {
-        const m = guideLayout(design, i);
-        return [m.width, m.height, m.left, m.above, m.right, m.below, m.topPosition];
-    }), [
-        [14, 10, 3, 1.5, 3, 2.5, 'top'], [10, 14, 1.5, 3, 2.5, 3, 'left'],
-        [14, 10, 3, 2.5, 3, 1.5, 'bottom'], [10, 14, 2.5, 3, 1.5, 3, 'right'],
-    ]);
+test('face down, the front left and right swap in every orientation', () => {
+    const d = { fitted: [10, 14], matCuts: { top: 1, bottom: 2, left: 3, right: 4 } };
+    const row = edge => Object.values(guideLayout(d, edge));
+    // width, height, left, above, right, below, TOP mark, LEFT mark
+    assert.deepEqual(row('right'),  [14, 10, 4, 1, 3, 2, 'top', 'right']);
+    assert.deepEqual(row('top'),    [10, 14, 1, 3, 2, 4, 'left', 'top']);
+    assert.deepEqual(row('left'),   [14, 10, 3, 2, 4, 1, 'bottom', 'left']);
+    assert.deepEqual(row('bottom'), [10, 14, 2, 4, 1, 3, 'right', 'bottom']);
+});
+
+test('the guide matches a board flipped and turned by hand', () => {
+    let seed = 7;
+    const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+    for (let n = 0; n < 5000; n++) {
+        const [top, bottom, left, right] = Array.from({ length: 4 }, () => random() * 5);
+        const W = left + right + 1 + random() * 20, H = top + bottom + 1 + random() * 20;
+        // The front, y down: board, window, and points on its top and left edges.
+        let board = [[0, 0], [W, H]], window = [[left, top], [W - right, H - bottom]];
+        let marks = { top: [W / 2, 0], left: [0, H / 2] };
+        const move = f => {
+            board = board.map(f); window = window.map(f);
+            marks = { top: f(marks.top), left: f(marks.left) };
+        };
+        move(([x, y]) => [W - x, y]); // flip over, top still up
+        for (const edge of ['right', 'top', 'left', 'bottom']) {
+            const span = (points, axis) => {
+                const v = points.map(point => point[axis]);
+                return [Math.min(...v), Math.max(...v)];
+            };
+            const [[bx0, bx1], [by0, by1]] = [span(board, 0), span(board, 1)];
+            const [[wx0, wx1], [wy0, wy1]] = [span(window, 0), span(window, 1)];
+            const side = ([x, y]) => Math.abs(x - bx0) < 1e-9 ? 'left' : Math.abs(x - bx1) < 1e-9 ? 'right'
+                : Math.abs(y - by0) < 1e-9 ? 'top' : 'bottom';
+            const expected = { width: bx1 - bx0, height: by1 - by0, left: wx0 - bx0, above: wy0 - by0,
+                right: bx1 - wx1, below: by1 - wy1, topPosition: side(marks.top), leftPosition: side(marks.left) };
+            const actual = guideLayout({ fitted: [H, W], matCuts: { top, bottom, left, right } }, edge);
+            for (const [key, value] of Object.entries(expected)) {
+                if (typeof value === 'string') assert.equal(actual[key], value, `${edge} ${key}`);
+                else assert.ok(Math.abs(actual[key] - value) < 1e-9, `${edge} ${key}`);
+            }
+            move(([x, y]) => [y, -x]); // quarter turn counterclockwise
+        }
+    }
+});
+
+const group = (label, cut, ...edges) => ({ label, cut, visible: cut - .3125, edges });
+
+test('equal borders need one setting', () => {
+    const { get, update } = setup();
+    update({ ...design, matCuts: { top: 2, bottom: 2, left: 2, right: 2 },
+        matGroups: [group('All four edges', 2, 'top', 'bottom', 'left', 'right')] }, true);
+    get('plan-mat').click();
+    assert.ok(get('guide-edges').hidden);
+    assert.equal(get('guide-edges').children.length, 0);
+    const [svg, instructions] = get('guide-view').children;
+    assert.deepEqual(instructions.children.slice(0, 2).map(el => el.textContent), ['All four edges', '2″']);
+    assert.match(instructions.children[2].textContent, /mark the top .*Set the guide once/);
+    assert.deepEqual(svg.children.filter(el => el.tag === 'text').map(el => el.textContent), ['Guide', 'TOP']);
+});
+
+test('one button per different distance, starting again when the design changes', () => {
+    const { get, update } = setup();
+    const weighted = { ...design, matCuts: { top: 2, bottom: 2.5, left: 2, right: 2 },
+        matGroups: [group('Top, left & right', 2, 'top', 'left', 'right'), group('Bottom', 2.5, 'bottom')] };
+    update(weighted, true);
+    get('plan-mat').click();
+    const buttons = get('guide-edges').children;
+    assert.ok(!get('guide-edges').hidden);
+    assert.deepEqual(buttons.map(el => el.textContent), ['Top, left & right', 'Bottom']);
+    const text = () => get('guide-view').children[1].children[2].textContent;
+    assert.match(text(), /LEFT is on your right.*Repeat for the other edges in this group/);
+    buttons[1].click();
+    assert.doesNotMatch(text(), /Repeat/);
+    assert.equal(buttons[1].attrs['aria-pressed'], 'true');
+    update({ ...weighted, matCuts: design.matCuts, matGroups: design.matGroups }, true);
+    get('plan-mat').click();
+    assert.equal(get('guide-edges').children[0].attrs['aria-pressed'], 'true');
 });
 
 test('the window guide needs no stock and Back and Escape return focus to Workbench', () => {
@@ -64,12 +138,12 @@ test('the window guide needs no stock and Back and Escape return focus to Workbe
     assert.equal(document.activeElement, get('planner-back'));
     assert.ok(get('stock-results').hidden);
     assert.match(get('planner-sizes').textContent, /10″ × 14″.*6″ × 8″/);
-    get('guide-edges').children[3].click();
+    get('guide-edges').children[1].click();
     assert.equal(get('guide-view').children[1].children[1].textContent, '2.5″');
     get('planner-back').click();
     assert.equal(document.activeElement, get('plan-mat'));
     get('plan-mat').click();
-    assert.equal(get('guide-edges').children[3].attrs['aria-pressed'], 'true');
+    assert.equal(get('guide-edges').children[1].attrs['aria-pressed'], 'true');
     // Clicking plain text leaves focus on the body, outside the planner.
     document.activeElement = null;
     let stopped = 0;

@@ -2211,6 +2211,7 @@ select:focus,
     box-shadow: inset 0 0 0 1px var(--bench-fill);
     background: var(--planner-active);
 }
+.planner-options[hidden] { display: none; }
 .planner-options b { display: block; }
 #guide-edges b { color: var(--bench-cut); }
 #stock-options button { display: flex; flex-direction: column; text-align: left; gap: 3px; }

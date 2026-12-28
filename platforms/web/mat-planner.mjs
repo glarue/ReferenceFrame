@@ -1,6 +1,8 @@
 // All dimensions stay in inches until display. SVG diagrams are decorative;
 // their cut sequence, measurements and orientation are also available as text.
-const edges = ['Left', 'Top', 'Right', 'Bottom'];
+// The front's edges clockwise from the bench's left, with the mat face down and
+// its top up. Turning the board over swaps left and right.
+const faceDown = ['right', 'top', 'left', 'bottom'];
 
 function svgElement(doc, tag, attrs, text) {
     const el = doc.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -46,18 +48,20 @@ export function stockDiagram(doc, stock, plan, mini = false) {
     return svg;
 }
 
+/** Distances as seen on the bench, face down, with `edge` on the left guide. */
 export function guideLayout({ fitted, matCuts }, edge) {
-    const { sides, top, bottom } = matCuts;
-    const offsets = [sides, top, sides, bottom];
-    // Turn the chosen edge to the left guide. Odd quarter turns swap H/W.
-    const [left, above, right, below] = edges.map((_, i) => offsets[(edge + i) % 4]);
+    const turns = faceDown.indexOf(edge);
+    const ring = faceDown.map((_, i) => faceDown[(turns + i) % 4]);
+    const [left, above, right, below] = ring.map(name => matCuts[name]);
+    const positionOf = name => ['left', 'top', 'right', 'bottom'][ring.indexOf(name)];
+    // Odd quarter turns swap height and width.
     return {
-        width: fitted[1 - edge % 2], height: fitted[edge % 2],
-        left, above, right, below, topPosition: ['top', 'left', 'bottom', 'right'][edge],
+        width: fitted[1 - turns % 2], height: fitted[turns % 2],
+        left, above, right, below, topPosition: positionOf('top'), leftPosition: positionOf('left'),
     };
 }
 
-function guideDiagram(doc, layout, edge) {
+function guideDiagram(doc, layout, markLeft) {
     const scale = Math.min(200 / layout.width, 166 / layout.height);
     const width = layout.width * scale;
     const height = layout.height * scale;
@@ -75,10 +79,15 @@ function guideDiagram(doc, layout, edge) {
     draw('line', { x1: left, x2: left, y1: top, y2: bottom, 'stroke-width': 3 });
     for (const cy of [top, bottom]) draw('circle', { cx: left, cy, r: 4 });
     draw('text', { transform: `translate(${x - 31} 105) rotate(-90)` }, 'Guide');
-    const [tx, ty, angle] = [
-        [150, y - 6, 0], [x - 5, 105, -90], [150, y + height + 17, 0], [x + width + 7, 105, 90],
-    ][edge];
-    draw('text', { transform: `translate(${tx} ${ty}) rotate(${angle})` }, 'TOP');
+    const mark = (name, position) => {
+        const [tx, ty, angle] = {
+            top: [150, y - 6, 0], left: [x - 5, 105, -90],
+            bottom: [150, y + height + 17, 0], right: [x + width + 7, 105, 90],
+        }[position];
+        draw('text', { transform: `translate(${tx} ${ty}) rotate(${angle})` }, name);
+    };
+    mark('TOP', layout.topPosition);
+    if (markLeft) mark('LEFT', layout.leftPosition);
     return svg;
 }
 
@@ -212,7 +221,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
     let offcutButtons = [];
     let design;
     let selected = 0;
-    let edge = 0;
+    let group = 0;
     let metric;
     const fmt = n => formatDisplay(n, metric);
     const pair = (h, w) => fmt(h) + ' × ' + fmt(w);
@@ -389,16 +398,21 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
     }
 
     function showGuide(i) {
-        edge = i;
-        const layout = guideLayout(design, edge);
+        group = i;
         Array.from(edgeButtons.children).forEach((button, j) => {
-            button.setAttribute('aria-pressed', String(edge === j));
+            button.setAttribute('aria-pressed', String(group === j));
         });
+        const { label, cut, edges } = design.matGroups[group];
+        const same = design.matGroups.length === 1;
+        // Any edge will do when all four match, so keep the top up.
+        const layout = guideLayout(design, same ? 'right' : edges[0]);
+        const steps = same
+            ? 'Face down, mark the top and all four borders on the back. Set the guide once, then cut each edge between the two intersections.'
+            : 'Face down, mark TOP, LEFT and all four borders on the back. Left and right are named from the front, so with TOP up, LEFT is on your right. Put the edge against the guide and cut between the two intersections.' +
+                (edges.length > 1 ? ' Repeat for the other edges in this group.' : '');
         const instructions = node('div');
-        instructions.append(node('h4', edges[edge] + ' edge against guide'),
-            node('strong', fmt(layout.left)),
-            node('p', `The original top is on the ${layout.topPosition}. Mark all four borders on the back. For each bevel cut, restore that edge’s setting and cut between the two intersections.`));
-        field('guide-view').replaceChildren(guideDiagram(document, layout, edge), instructions);
+        instructions.append(node('h4', label), node('strong', fmt(cut)), node('p', steps));
+        field('guide-view').replaceChildren(guideDiagram(document, layout, !same), instructions);
     }
 
     function selectPlan(stock, plans, i) {
@@ -493,7 +507,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
     }
 
     open.addEventListener('click', () => {
-        if (!design?.matCuts) return;
+        if (!design?.hasMat) return;
         presets ??= getPresets() ?? {};
         manager.hidden = true;
         bench.hidden = true;
@@ -505,14 +519,15 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         field('stock-units').textContent = metric ? 'mm' : 'in';
         inputs.forEach(input => input.inputMode = metric ? 'decimal' : 'text');
         edgeButtons.replaceChildren();
-        edges.forEach((name, i) => {
-            const button = node('button', name);
+        edgeButtons.hidden = design.matGroups.length === 1;
+        if (!edgeButtons.hidden) design.matGroups.forEach(({ label, cut }, i) => {
+            const button = node('button', label);
             button.type = 'button';
-            button.append(node('b', fmt(guideLayout(design, i).left)));
+            button.append(node('b', fmt(cut)));
             button.addEventListener('click', () => showGuide(i));
             edgeButtons.append(button);
         });
-        showGuide(edge);
+        showGuide(group);
         layouts(selected);
     });
     back.addEventListener('click', returnToBench);
@@ -541,7 +556,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
 
     return (summary, changed) => {
         design = summary;
-        open.hidden = !summary?.hasMat || !summary.matCuts;
+        open.hidden = !summary?.hasMat;
         if (metric === undefined) {
             field('stock-rotate').checked = true;
             field('stock-goal').value = 'area';
@@ -550,7 +565,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             writeInput(0, null);
             writeInput(1, null);
             pending = hasPlan = false;
-            selected = edge = 0;
+            selected = group = 0;
         }
         if (metric !== isMetric()) {
             metric = isMetric();
