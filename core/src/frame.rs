@@ -452,8 +452,9 @@ pub struct CutList {
     pub vertical_pieces: Vec<FramePiece>,
 }
 
-/// Borders closer than this (inches) are equal. It absorbs mm conversion only.
-const EQUAL_BORDER_TOLERANCE: f64 = 1e-6;
+/// Borders closer than this (inches) are equal. It absorbs mm conversion and
+/// share-link rounding, which can part two equal borders by 0.0002".
+const EQUAL_BORDER_TOLERANCE: f64 = 5e-4;
 
 /// A side of the finished mat, named as seen from the front.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -761,6 +762,8 @@ mod tests {
         assert_eq!(labels(1.0, 2.0, 3.0, 4.0), ["Top", "Bottom", "Left", "Right"]);
         // 50.8 mm typed and converted, against an exact 2"
         assert_eq!(labels(50.8 / 25.4, 2.0 + 1e-12, 2.0, 2.0), ["All four edges"]);
+        // A thousandth of an inch is still a real difference
+        assert_eq!(labels(2.001, 2.0, 2.0, 2.0), ["Top", "Bottom, left & right"]);
     }
 
     #[test]

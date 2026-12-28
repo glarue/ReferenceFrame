@@ -1467,6 +1467,21 @@ mod tests {
     }
 
     #[test]
+    fn equal_borders_stay_grouped_after_a_link() {
+        let inches = [2.0, 2.0625, 2.0625, 2.0625];
+        for b in [inches, [50.0, 60.0, 60.0, 60.0].map(|mm| mm / 25.4), [70.0, 45.0, 70.0, 45.0].map(|mm| mm / 25.4)] {
+            let mut design = FrameDesign::default();
+            let borders = crate::frame::MatCuts { top: b[0], bottom: b[1], left: b[2], right: b[3] };
+            design.set_mat_borders(borders, false);
+            let payload = generate_shareable_url(&ShareableParams::from_design(&design, 0.125, true));
+            let back = decode_payload(&payload).unwrap().to_design();
+            let edges = |d: &FrameDesign| d.mat_edge_groups().into_iter().map(|g| g.label).collect::<Vec<_>>();
+            assert_eq!(edges(&back), edges(&design), "{b:?}");
+            assert_eq!(edges(&back).len(), 2);
+        }
+    }
+
+    #[test]
     fn test_decode_payload_errors() {
         assert!(matches!(decode_payload("not-base64!!!"), Err(DecodeError::InvalidBase64)));
         assert!(matches!(decode_payload(""), Err(DecodeError::TruncatedData)));
