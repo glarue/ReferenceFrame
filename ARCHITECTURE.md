@@ -39,6 +39,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 |---|---|
 | `frame.rs` | `FrameDesign` (every input, in inches) and derived dimensions: opening, rabbet, matboard, fitted component sizes, depth stack, cut list, total wood |
 | `workshop.rs` | `WorkshopSummary` for one validated design, including cut quantities, fitted sizes, offsets and wood allowances. `fit_existing_frame` previews a candidate from measured dimensions. |
+| `mat_planner/` | `mat_cut_plans`: ranked straight-cut layouts for one fitted mat blank on a stock sheet (JSON in and out, integer nanometres internally). `yield_search.rs` finds the most matching blanks the offcuts can hold, within a fixed search budget |
 | `constraints.rs` | Input-constraint policy (`apply_input_constraints`): the one place both platforms clamp input; each clamp returns a user-facing, unit-aware notice |
 | `validation.rs` | `validate_design`: errors/warnings for whatever is still out of range, against a user-editable `ValidationConfig` |
 | `conversions.rs`, `input_parser.rs` | inches/mm conversion; fraction, decimal, and mm formatting; parsing input like `12 3/4` |
@@ -122,7 +123,8 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 ## Platforms
 
 **Web (`platforms/web/`).**
-- `index.html` loads `pkg/referenceframe_wasm.js` and `workshop.mjs`. The
+- `mat-planner.mjs` owns the mat cutting plan, window guide and saved stock sizes. Layouts come from the core `mat_planner`.
+- `index.html` loads `pkg/referenceframe_wasm.js`, `mat-planner.mjs` and `workshop.mjs`. The
   latter owns the fit controls, checklist and session edits. Both clients
   use the Rust summary for measurements and format them locally.
   `core/tests/workshop_cases.json` supplies fixtures for both bridges.
@@ -136,6 +138,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
   - `state/session_edits.dart` retains up to 40 edits and the current snapshot. Referenced temporary artwork survives undo and redo.
   - `state/backup.dart` validates iOS v3 backups with the bridge. `state/storage.dart` stages artwork and writes preferences with rollback on reported failure. See `docs/BACKUPS.md` in the mobile repo.
   - `screens/`, `widgets/`, `services/`: export, colors, haptics, artwork images (`photo_store.dart`), the one-time App Store rating request (`review_prompt.dart`)
+  - `screens/mat_planner_screen.dart` is the mat cutting plan opened from Workbench. `models/mat_cut_plan.dart` decodes the core layouts and `state/mat_stock_sizes.dart` keeps recent and saved sheets on the device.
   - `lib/src/rust/`: the generated bindings (don't edit)
 - `frame_preview.dart` draws the live animated preview natively. Every other diagram comes from the core SVG.
 - `photo_preview_screen.dart` is the framed-artwork preview (core presentation SVG over a native image layer). A temporary pin compares wood, mat colour and crop while the user holds Compare.
@@ -158,7 +161,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 - `deploy.yml` runs on push to `main`:
   1. It reuses `test.yml` and deploys only if the tests pass.
   2. It builds the WASM with a pinned wasm-pack and runs the full Node suite.
-  3. It stamps the commit SHA into five asset URLs in `index.html` and the matching precache URLs and cache names in `sw.js`.
+  3. It stamps the commit SHA into six asset URLs in `index.html` and the matching precache URLs and cache names in `sw.js`.
   4. It publishes to GitHub Pages. The Pages source must stay set to **GitHub Actions**.
 
 **Versioning.**

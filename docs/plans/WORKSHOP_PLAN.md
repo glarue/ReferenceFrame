@@ -15,6 +15,7 @@ before distributing iOS builds that create weighted QR codes.
 | Save and restore | Mobile `lib/services/history_save.dart`, `lib/state/backup.dart`, `lib/state/storage.dart`, `docs/BACKUPS.md` | Snapshot saves, failed writes, checked iOS v3 files, staged images, merge and replace. Restore leaves the current design open. |
 | Shared dimensions | `core/src/workshop.rs`, `core/tests/workshop_cases.json` | Both bridges run the same reference designs. Clients format the Rust measurements. |
 | Existing frames | `fit_existing_frame`, `platforms/web/workshop.mjs`, mobile `lib/widgets/fit_frame_dialog.dart` | Preview a fit from opening or outside measurements and apply it in a single edit. |
+| Mat cutting plan | `core/src/mat_planner/`, `platforms/web/mat-planner.mjs`, mobile `lib/screens/mat_planner_screen.dart` | Rank straight-cut layouts for the fitted blank on a stock sheet and guide the face-down window cuts. |
 | Workshop and edits | `platforms/web/workshop.mjs`, mobile `lib/screens/workbench_screen.dart`, `lib/state/session_edits.dart` | Per-piece checks reset with changed measurements. Each client retains up to 40 edits for this session. |
 | Mat and presentation | `core/src/frame.rs`, `core/src/shareable_url.rs`, mobile `lib/screens/photo_preview_screen.dart` | Equal and opposite border changes, trimmed-edge offsets, weighted v3 links and centered v2 links. Hold-to-compare lives in the iOS artwork preview. |
 
