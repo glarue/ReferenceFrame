@@ -12,6 +12,7 @@
 use std::path::PathBuf;
 
 use referenceframe_core::{FrameDesign, FrameStyle};
+use referenceframe_core::frame::MatCuts;
 use referenceframe_core::visualization::{
     DepthCues, DiagramOptions, ViewOption, WoodLod, WoodRender, WoodTone, generate_diagram,
 };
@@ -154,6 +155,39 @@ fn bottom_weighted_16x20() -> FrameDesign {
         mat_bottom_weight: 0.5,
         ..matted_16x20()
     }
+}
+
+fn with_borders(mut design: FrameDesign, top: f64, bottom: f64, left: f64, right: f64) -> FrameDesign {
+    design.set_mat_borders(MatCuts { top, bottom, left, right }, false);
+    design
+}
+
+fn top_heavy_16x20() -> FrameDesign {
+    with_borders(matted_16x20(), 3.0, 2.0, 2.0, 2.0)
+}
+
+fn right_heavy_16x20() -> FrameDesign {
+    with_borders(matted_16x20(), 2.0, 2.0, 1.5, 3.0)
+}
+
+fn four_borders_16x20() -> FrameDesign {
+    with_borders(matted_16x20(), 1.0, 2.5, 3.0, 1.5)
+}
+
+fn four_borders_20x16_portrait() -> FrameDesign {
+    let art = matted_16x20();
+    let (long, short) = (art.artwork_width.max(art.artwork_height), art.artwork_width.min(art.artwork_height));
+    FrameDesign { artwork_height: long, artwork_width: short, ..four_borders_16x20() }
+}
+
+/// The window meets the frame's inside edge at the top.
+fn zero_top_16x20() -> FrameDesign {
+    with_borders(matted_16x20(), 0.0, 2.5, 2.0, 2.0)
+}
+
+/// Cropped, so the corner inset covers where the left and bottom cuts sit.
+fn four_borders_wide_50x18() -> FrameDesign {
+    with_borders(wide_50x18(), 1.0, 2.5, 3.0, 1.5)
 }
 
 fn wide_50x18() -> FrameDesign {
@@ -330,6 +364,16 @@ const MATRIX: &[MatrixEntry] = &[
     MatrixEntry { name: "small_4x6_plan_inches",       design_fn: small_4x6,       options_fn: opts_plan_inches },
     MatrixEntry { name: "dual_break_plan_inches",      design_fn: dual_break,       options_fn: opts_plan_inches },
     MatrixEntry { name: "asymmetric_mat_plan_inches",  design_fn: asymmetric_mat,   options_fn: opts_plan_inches },
+
+    // -- Uneven mat borders x PlanOnly, plus Both and mm for four different borders --
+    MatrixEntry { name: "top_heavy_16x20_plan_inches",    design_fn: top_heavy_16x20,    options_fn: opts_plan_inches },
+    MatrixEntry { name: "right_heavy_16x20_plan_inches",  design_fn: right_heavy_16x20,  options_fn: opts_plan_inches },
+    MatrixEntry { name: "zero_top_16x20_plan_inches",     design_fn: zero_top_16x20,     options_fn: opts_plan_inches },
+    MatrixEntry { name: "four_borders_16x20_plan_inches", design_fn: four_borders_16x20, options_fn: opts_plan_inches },
+    MatrixEntry { name: "four_borders_16x20_plan_mm",     design_fn: four_borders_16x20, options_fn: opts_plan_mm },
+    MatrixEntry { name: "four_borders_16x20_both_inches", design_fn: four_borders_16x20, options_fn: opts_both_inches },
+    MatrixEntry { name: "four_borders_20x16_portrait_plan_inches", design_fn: four_borders_20x16_portrait, options_fn: opts_plan_inches },
+    MatrixEntry { name: "four_borders_wide_50x18_plan_inches",     design_fn: four_borders_wide_50x18,     options_fn: opts_plan_inches },
 
     // -- All designs x SectionOnly x inches (7) --
     MatrixEntry { name: "standard_8x10_section_inches",   design_fn: standard_8x10,   options_fn: opts_section_inches },

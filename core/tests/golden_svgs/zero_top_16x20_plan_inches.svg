@@ -1,0 +1,119 @@
+<svg viewBox="18.56 -6.10 766.17 640.90" xmlns="http://www.w3.org/2000/svg">
+  <g id="geometry">
+    <rect x="95.36" y="74.00" width="609.27" height="484.00" stroke="#333333" stroke-width="2.5" fill="none"/>
+    <rect x="129.53" y="108.16" width="540.94" height="415.67" stroke="#333333" stroke-width="2.5" fill="none"/>
+    <rect x="175.08" y="108.16" width="449.84" height="358.73" stroke="#333333" stroke-width="1.5" fill="none"/>
+    <rect x="172.24" y="105.32" width="455.53" height="364.42" stroke="#90be6d" stroke-width="0.5" stroke-dasharray="4,2" fill="none" opacity="0.6"/>
+  </g>
+  <g id="rabbet-overlap">
+    <path d="M120.99,99.62 h558.02 v432.75 h-558.02 Z M129.53,108.16 v415.67 h540.94 v-415.67 Z" fill="#f8961e" fill-opacity="0.15" fill-rule="evenodd" stroke="none"/>
+  </g>
+  <g id="content-boundary">
+    <rect x="120.99" y="99.62" width="558.02" height="432.75" stroke="#f8961e" stroke-width="0.5" stroke-dasharray="6,3" fill="none" opacity="0.5"/>
+  </g>
+  <g id="mat-overlap">
+    <path d="M172.24,105.32 h455.53 v364.42 h-455.53 Z M175.08,108.16 v358.73 h449.84 v-358.73 Z" fill="#888888" fill-opacity="0.12" fill-rule="evenodd" stroke="none"/>
+    <rect x="172.24" y="105.32" width="455.53" height="364.42" fill="none" stroke="#888888" stroke-width="0.40" stroke-dasharray="3,2" stroke-opacity="0.4"/>
+  </g>
+  <g id="dimensions">
+    <g class="dimension">
+      <line x1="130.78" y1="103.41" x2="130.78" y2="48.00" stroke="#46af8f" stroke-width="0.5"/>
+      <line x1="669.22" y1="103.41" x2="669.22" y2="48.00" stroke="#46af8f" stroke-width="0.5"/>
+        <polygon points="130.78,52.00 136.78,53.88 136.78,50.12" fill="#46af8f" data-arrow="true"/>
+        <line x1="136.78" y1="52.00" x2="663.22" y2="52.00" stroke="#46af8f" stroke-width="0.75"/>
+        <polygon points="669.22,52.00 663.22,50.12 663.22,53.88" fill="#46af8f" data-arrow="true"/>
+      <rect x="372.10" y="44.50" width="55.80" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="130.78,52.00 136.78,53.88 136.78,50.12" fill="#46af8f" data-arrow="true"/>
+          <polygon points="669.22,52.00 663.22,50.12 663.22,53.88" fill="#46af8f" data-arrow="true"/>
+    </g>
+    <g class="dimension">
+      <line x1="94.11" y1="66.75" x2="94.11" y2="20.00" stroke="#577590" stroke-width="0.5"/>
+      <line x1="705.89" y1="66.75" x2="705.89" y2="20.00" stroke="#577590" stroke-width="0.5"/>
+        <polygon points="94.11,24.00 100.11,25.88 100.11,22.12" fill="#577590" data-arrow="true"/>
+        <line x1="100.11" y1="24.00" x2="699.89" y2="24.00" stroke="#577590" stroke-width="0.75"/>
+        <polygon points="705.89,24.00 699.89,22.12 699.89,25.88" fill="#577590" data-arrow="true"/>
+      <rect x="367.28" y="16.50" width="65.44" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="94.11,24.00 100.11,25.88 100.11,22.12" fill="#577590" data-arrow="true"/>
+          <polygon points="705.89,24.00 699.89,22.12 699.89,25.88" fill="#577590" data-arrow="true"/>
+    </g>
+    <g class="dimension">
+      <line x1="675.22" y1="109.41" x2="730.64" y2="109.41" stroke="#46af8f" stroke-width="0.5"/>
+      <line x1="675.22" y1="522.59" x2="730.64" y2="522.59" stroke="#46af8f" stroke-width="0.5"/>
+        <polygon points="726.64,109.41 724.76,115.41 728.51,115.41" fill="#46af8f" data-arrow="true"/>
+        <line x1="726.64" y1="115.41" x2="726.64" y2="516.59" stroke="#46af8f" stroke-width="0.75"/>
+        <polygon points="726.64,522.59 728.51,516.59 724.76,516.59" fill="#46af8f" data-arrow="true"/>
+      <rect x="717.84" y="290.10" width="17.60" height="51.80" fill="#FFFFFF" stroke="none"/>
+          <polygon points="726.64,109.41 724.76,115.41 728.51,115.41" fill="#46af8f" data-arrow="true"/>
+          <polygon points="726.64,522.59 728.51,516.59 724.76,516.59" fill="#46af8f" data-arrow="true"/>
+    </g>
+    <g class="dimension">
+      <line x1="711.89" y1="72.75" x2="758.64" y2="72.75" stroke="#577590" stroke-width="0.5"/>
+      <line x1="711.89" y1="559.25" x2="758.64" y2="559.25" stroke="#577590" stroke-width="0.5"/>
+        <polygon points="754.64,72.75 752.76,78.75 756.51,78.75" fill="#577590" data-arrow="true"/>
+        <line x1="754.64" y1="78.75" x2="754.64" y2="553.25" stroke="#577590" stroke-width="0.75"/>
+        <polygon points="754.64,559.25 756.51,553.25 752.76,553.25" fill="#577590" data-arrow="true"/>
+      <rect x="747.14" y="285.28" width="15.00" height="61.44" fill="#FFFFFF" stroke="none"/>
+          <polygon points="754.64,72.75 752.76,78.75 756.51,78.75" fill="#577590" data-arrow="true"/>
+          <polygon points="754.64,559.25 756.51,553.25 752.76,553.25" fill="#577590" data-arrow="true"/>
+    </g>
+      <text transform="translate(400.00, 48.75)" fill="#46af8f" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">Inside:</text>
+      <text transform="translate(400.00, 64.35)" fill="#46af8f" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">23 3/4"</text>
+      <text transform="translate(400.00, 12.95)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">Outside:</text>
+      <text transform="translate(400.00, 28.55)" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">26 3/4"</text>
+      <text transform="rotate(90 734.44 316.00)" x="734.44" y="320.55" fill="#46af8f" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">Inside:</text>
+      <text transform="rotate(90 718.84 316.00)" x="718.84" y="320.55" fill="#46af8f" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">18 1/4"</text>
+      <text transform="rotate(90 770.24 316.00)" x="770.24" y="320.55" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">Outside:</text>
+      <text transform="rotate(90 754.64 316.00)" x="754.64" y="320.55" fill="#577590" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="middle">21 1/4"</text>
+  </g>
+  <g id="artwork-indicator">
+    <polygon points="172.44,287.53 176.64,288.84 176.64,286.22" fill="#90be6d" data-arrow="true"/>
+    <line x1="176.64" y1="287.53" x2="369.48" y2="287.53" stroke="#90be6d" stroke-width="0.5249999999999999"/>
+    <line x1="430.52" y1="287.53" x2="623.36" y2="287.53" stroke="#90be6d" stroke-width="0.5249999999999999"/>
+    <polygon points="627.56,287.53 623.36,286.22 623.36,288.84" fill="#90be6d" data-arrow="true"/>
+    <polygon points="400.00,105.52 398.69,109.72 401.31,109.72" fill="#90be6d" data-arrow="true"/>
+    <line x1="400.00" y1="109.72" x2="400.00" y2="277.08" stroke="#90be6d" stroke-width="0.5249999999999999"/>
+    <line x1="400.00" y1="297.98" x2="400.00" y2="465.34" stroke="#90be6d" stroke-width="0.5249999999999999"/>
+    <polygon points="400.00,469.54 401.31,465.34 398.69,465.34" fill="#90be6d" data-arrow="true"/>
+    <rect x="369.48" y="277.08" width="61.04" height="20.90" fill="#FFFFFF" fill-opacity="0.75" stroke="none" rx="2"/>
+    <text transform="translate(400.00, 292.08)" fill="#90be6d" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.00px" text-anchor="middle">16" × 20"</text>
+  </g>
+  <g id="mat-cut-geom">
+    <g class="dimension">
+      <line x1="122.41" y1="469.89" x2="122.41" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="175.83" y1="469.89" x2="175.83" y2="584.00" stroke="#f3722c" stroke-width="0.5"/>
+        <polygon points="122.41,580.00 128.41,581.88 128.41,578.12" fill="#f3722c" data-arrow="true"/>
+        <line x1="128.41" y1="580.00" x2="169.83" y2="580.00" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="175.83,580.00 169.83,578.12 169.83,581.88" fill="#f3722c" data-arrow="true"/>
+      <rect x="120.41" y="605.00" width="130.65" height="15.00" fill="#FFFFFF" stroke="none"/>
+          <polygon points="122.41,580.00 128.41,581.88 128.41,578.12" fill="#f3722c" data-arrow="true"/>
+          <polygon points="175.83,580.00 169.83,578.12 169.83,581.88" fill="#f3722c" data-arrow="true"/>
+    </g>
+    <g class="dimension">
+      <line x1="88.11" y1="101.05" x2="69.36" y2="101.05" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="88.11" y1="108.91" x2="69.36" y2="108.91" stroke="#f3722c" stroke-width="0.5"/>
+        <line x1="73.36" y1="86.05" x2="73.36" y2="95.05" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="73.36,101.05 75.24,95.05 71.49,95.05" fill="#f3722c" data-arrow="true"/>
+        <line x1="73.36" y1="123.91" x2="73.36" y2="114.91" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="73.36,108.91 71.49,114.91 75.24,114.91" fill="#f3722c" data-arrow="true"/>
+      <rect x="32.06" y="20.97" width="17.60" height="114.87" fill="#FFFFFF" stroke="none"/>
+    </g>
+    <g class="dimension">
+      <line x1="88.11" y1="466.14" x2="69.36" y2="466.14" stroke="#f3722c" stroke-width="0.5"/>
+      <line x1="88.11" y1="530.95" x2="69.36" y2="530.95" stroke="#f3722c" stroke-width="0.5"/>
+        <polygon points="73.36,466.14 71.49,472.14 75.24,472.14" fill="#f3722c" data-arrow="true"/>
+        <line x1="73.36" y1="472.14" x2="73.36" y2="524.95" stroke="#f3722c" stroke-width="0.75"/>
+        <polygon points="73.36,530.95 75.24,524.95 71.49,524.95" fill="#f3722c" data-arrow="true"/>
+      <rect x="32.06" y="386.95" width="17.60" height="154.50" fill="#FFFFFF" stroke="none"/>
+          <polygon points="73.36,466.14 71.49,472.14 75.24,472.14" fill="#f3722c" data-arrow="true"/>
+          <polygon points="73.36,530.95 75.24,524.95 71.49,524.95" fill="#f3722c" data-arrow="true"/>
+    </g>
+  </g>
+  <g id="mat-cut-labels">
+      <text transform="translate(122.41, 609.25)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">Side Cut:</text>
+      <text transform="translate(122.41, 624.85)" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="start">2 5/16" (2" visible)</text>
+      <text transform="rotate(90 48.66 133.84)" x="48.66" y="138.39" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">Top Cut:</text>
+      <text transform="rotate(90 33.06 133.84)" x="33.06" y="138.39" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">5/16" (0" visible)</text>
+      <text transform="rotate(90 48.66 539.45)" x="48.66" y="544.00" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">Bottom Cut:</text>
+      <text transform="rotate(90 33.06 539.45)" x="33.06" y="544.00" fill="#f3722c" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13px" text-anchor="end">2 13/16" (2 1/2" visible)</text>
+  </g>
+</svg>

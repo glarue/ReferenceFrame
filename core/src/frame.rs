@@ -243,9 +243,17 @@ impl FrameDesign {
 
     /// Whether opposite borders match, ignoring mm conversion noise.
     pub fn mat_is_centered(&self) -> bool {
-        [self.mat_shift(), self.mat_side_shift()]
-            .iter()
-            .all(|shift| 2.0 * shift.abs() < EQUAL_BORDER_TOLERANCE)
+        self.ends_match() && self.sides_match()
+    }
+
+    /// Whether the top and bottom borders are equal.
+    pub(crate) fn ends_match(&self) -> bool {
+        2.0 * self.mat_shift().abs() < EQUAL_BORDER_TOLERANCE
+    }
+
+    /// Whether the left and right borders are equal.
+    pub(crate) fn sides_match(&self) -> bool {
+        2.0 * self.mat_side_shift().abs() < EQUAL_BORDER_TOLERANCE
     }
 
     /// Hold a weight to its pair's average, so neither border is negative.

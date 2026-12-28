@@ -72,7 +72,6 @@ fn layout_side(
     side: Side,
 ) -> Vec<PositionedCallout> {
     let mut positioned = Vec::new();
-    let horizontal = side.is_horizontal();
 
     // Sort callouts by priority (lower priority number = closer to frame)
     let mut sorted: Vec<_> = callouts.iter().enumerate().collect();
@@ -80,31 +79,32 @@ fn layout_side(
     let outermost_level = sorted.len().saturating_sub(1);
 
     for (level, (_, callout)) in sorted.iter().enumerate() {
-        // Top and bottom mat cuts cover disjoint spans of the same edge.
-        // Align their arrows unless the lower one must clear a corner inset.
-        let level = if callout.dimension_type == DimensionType::MatCutHeight
-            && geometry.corner_detail.is_none() {
-            0
-        } else {
-            level
+        let place = |level: usize| {
+            let line = clear_corner_detail(
+                callout, side, dimension_line_at(geometry, side, style.get_dimension_offset(level as u8)), geometry);
+            let (label, bounds) = place_label(callout, side, line, level == outermost_level, style);
+            (level, line, label, bounds)
         };
-        let offset = style.get_dimension_offset(level as u8);
-
-        // Dimension line position: offset from frame edge along the primary axis
-        let dim_line_pos = if horizontal {
-            if side == Side::Top {
-                geometry.frame_outer.top() - offset
-            } else {
-                geometry.frame_outer.bottom() + offset
+        // Mat cuts on one side cover disjoint spans of the same edge, so align
+        // their arrows. Top and bottom step apart only to clear a corner inset;
+        // left and right only when their labels would run into each other.
+        let (level, dim_line_pos, label, label_bounds) = match callout.dimension_type {
+            DimensionType::MatCutHeight if geometry.corner_detail.is_none() => place(0),
+            DimensionType::MatCutWidth => {
+                let first = place(0);
+                let blocker = positioned.iter()
+                    .find(|p: &&PositionedCallout| p.label_bounds.overlaps_with_margin(&first.3, 4.0));
+                match blocker {
+                    None => first,
+                    Some(other) => {
+                        let line = first.1 + other.label_bounds.bottom() + 8.0 - first.3.top();
+                        let (label, bounds) = place_label(callout, side, line, level == outermost_level, style);
+                        (level, line, label, bounds)
+                    }
+                }
             }
-        } else if side == Side::Right {
-            geometry.frame_outer.right() + offset
-        } else {
-            geometry.frame_outer.left() - offset
+            _ => place(level),
         };
-
-        let (label, label_bounds) =
-            place_label(callout, side, dim_line_pos, level == outermost_level, style);
 
         positioned.push(PositionedCallout {
             callout: (**callout).clone(),
@@ -117,6 +117,33 @@ fn layout_side(
     }
 
     positioned
+}
+
+/// Position of a dimension line `offset` px outside one side of the frame.
+fn dimension_line_at(geometry: &PlanViewGeometry, side: Side, offset: f64) -> f64 {
+    match side {
+        Side::Top => geometry.frame_outer.top() - offset,
+        Side::Bottom => geometry.frame_outer.bottom() + offset,
+        Side::Right => geometry.frame_outer.right() + offset,
+        Side::Left => geometry.frame_outer.left() - offset,
+    }
+}
+
+/// Move a mat cut's dimension line past the corner detail inset, which is drawn
+/// over it and would hide its arrows.
+fn clear_corner_detail(callout: &DimensionCallout, side: Side, line: f64, geometry: &PlanViewGeometry) -> f64 {
+    const GAP: f64 = 12.0;
+    let Some(inset) = geometry.corner_detail.as_ref().map(|c| c.box_rect) else { return line };
+    let (from, to) = (callout.extent_start, callout.extent_end);
+    match (side, callout.dimension_type) {
+        (Side::Bottom, DimensionType::MatCutWidth) if from.x < inset.right() && to.x > inset.left() => {
+            line.max(inset.bottom() + GAP)
+        }
+        (Side::Left, DimensionType::MatCutHeight) if from.y < inset.bottom() && to.y > inset.top() => {
+            line.min(inset.left() - GAP)
+        }
+        _ => line,
+    }
 }
 
 /// Compute exactly where a callout's label (text lines + mask) is drawn, and

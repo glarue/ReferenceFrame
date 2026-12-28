@@ -81,57 +81,63 @@ pub fn generate_plan_callouts(
     // Shows both width (left/right borders) and height (top/bottom borders) when they differ
     if design.has_mat() {
         if let Some(mat_opening) = &geometry.mat_opening {
-            // Mat cut WIDTH (horizontal dimension, uses left/right borders)
             let visible = design.visible_mat_borders();
             let cuts = design.mat_cuts();
-            let weighted = design.mat_shift() > 0.0;
+            let fitted = geometry.fitted_mat(design);
+            let (even_ends, even_sides) = (design.ends_match(), design.sides_match());
             let cut_label = |name: &str, cut: f64, visible: f64| {
                 format!("{name} Cut: {} ({} visible)", fmt(cut), fmt(visible))
             };
-            // Use the pre-computed extent when available (two-pass: geometry/plan.rs chose the side
-            // before thumbnail placement so the decision is consistent with what was reserved).
-            // Fall back to choose_mat_cut_extent for callers that didn't go through from_design.
-            let (mat_cut_start, mat_cut_end) = if let Some((start, end)) = geometry.annotation_bounds.mat_cut_extent {
-                (start, end)
-            } else {
-                PlanViewGeometry::choose_mat_cut_extent(
-                    &geometry.frame_inner,
-                    &geometry.fitted_mat(design),
-                    mat_opening,
-                    &geometry.annotation_bounds.occupied_rects(),
-                    style,
-                )
-            };
-            callouts.push(DimensionCallout::new(
-                cuts.left,
-                cut_label(if weighted { "Side" } else { "Mat" }, cuts.left, visible.left),
-                DimensionType::MatCutWidth,
-                mat_cut_start,
-                mat_cut_end,
-            ));
 
-            // Both vertical offsets are measured from the trimmed mat edge,
-            // never the rabbet seat. Show both whenever weighting is active,
-            // even if one of them happens to match the side cut.
-            let fitted = geometry.fitted_mat(design);
-            let x = geometry.frame_outer.left() - frame_half_stroke;
-            if weighted || (visible.top - visible.left).abs() > MAT_DIMENSION_TOLERANCE {
+            // Mat cut WIDTH (horizontal dimension, uses left/right borders)
+            let mut width_cut = |name, cut, visible, (start, end): (Point, Point)| {
                 callouts.push(DimensionCallout::new(
-                    cuts.top,
-                    cut_label(if weighted { "Top" } else { "Mat" }, cuts.top, visible.top),
-                    DimensionType::MatCutHeight,
-                    Point::new(x, fitted.top()),
-                    Point::new(x, mat_opening.top() + mat_half_stroke),
-                ));
+                    cut, cut_label(name, cut, visible), DimensionType::MatCutWidth, start, end));
+            };
+            if even_sides {
+                // Use the pre-computed extent when available (two-pass: geometry/plan.rs chose the side
+                // before thumbnail placement so the decision is consistent with what was reserved).
+                // Fall back to choose_mat_cut_extent for callers that didn't go through from_design.
+                let extent = geometry.annotation_bounds.mat_cut_extent.unwrap_or_else(|| {
+                    PlanViewGeometry::choose_mat_cut_extent(
+                        &geometry.frame_inner,
+                        &fitted,
+                        mat_opening,
+                        &geometry.annotation_bounds.occupied_rects(),
+                        style,
+                    )
+                });
+                width_cut(if even_ends { "Mat" } else { "Side" }, cuts.left, visible.left, extent);
+            } else {
+                for (name, cut, visible, right) in [
+                    ("Left", cuts.left, visible.left, false),
+                    ("Right", cuts.right, visible.right, true),
+                ] {
+                    width_cut(name, cut, visible, PlanViewGeometry::mat_side_extent(
+                        &geometry.frame_inner, &fitted, mat_opening, right, style));
+                }
             }
-            if weighted {
+
+            // Vertical offsets are measured from the trimmed mat edge, never the
+            // rabbet seat. Uneven mats always show them, even if one happens to
+            // match a side cut.
+            let x = geometry.frame_outer.left() - frame_half_stroke;
+            let mut height_cut = |name, cut, visible, from, to| {
                 callouts.push(DimensionCallout::new(
-                    cuts.bottom,
-                    cut_label("Bottom", cuts.bottom, visible.bottom),
-                    DimensionType::MatCutHeight,
-                    Point::new(x, mat_opening.bottom() - mat_half_stroke),
-                    Point::new(x, fitted.bottom()),
-                ));
+                    cut, cut_label(name, cut, visible), DimensionType::MatCutHeight,
+                    Point::new(x, from), Point::new(x, to)));
+            };
+            let top_name = match (even_ends, even_sides) {
+                (false, _) => Some("Top"),
+                (true, false) => Some("Top/Bottom"),
+                (true, true) => ((visible.top - visible.left).abs() > MAT_DIMENSION_TOLERANCE).then_some("Mat"),
+            };
+            if let Some(name) = top_name {
+                height_cut(name, cuts.top, visible.top, fitted.top(), mat_opening.top() + mat_half_stroke);
+            }
+            if !even_ends {
+                height_cut("Bottom", cuts.bottom, visible.bottom,
+                    mat_opening.bottom() - mat_half_stroke, fitted.bottom());
             }
         }
     }
@@ -303,6 +309,108 @@ mod tests {
         // and should contain a decimal point or whole number with inch mark
         assert!(!frame_width_callout.label.contains('/'),
             "Decimal mode should not contain fractions, got: {}", frame_width_callout.label);
+    }
+
+    #[test]
+    fn each_uneven_side_gets_its_own_measurement() {
+        use crate::frame::MatCuts;
+        let style = DiagramStyle::default();
+        for ((top, bottom, left, right), expected) in [
+            ((2.0, 2.0, 2.0, 2.0), &["Mat Cut"][..]),
+            ((3.0, 3.0, 2.0, 2.0), &["Mat Cut", "Mat Cut"]),
+            ((2.5, 1.5, 2.0, 2.0), &["Side Cut", "Top Cut", "Bottom Cut"]),
+            ((2.0, 2.0, 1.5, 2.5), &["Left Cut", "Right Cut", "Top/Bottom Cut"]),
+            ((1.0, 2.5, 3.0, 1.5), &["Left Cut", "Right Cut", "Top Cut", "Bottom Cut"]),
+        ] {
+            let mut d = test_design();
+            d.set_mat_borders(MatCuts { top, bottom, left, right }, false);
+            let g = PlanViewGeometry::from_design(&d, 800.0, 600.0, &style);
+            let calls: Vec<_> = generate_plan_callouts(&d, &g, false, false, false, &style)
+                .into_iter()
+                .filter(|c| c.label.contains(" Cut: "))
+                .collect();
+            let names: Vec<_> = calls.iter().map(|c| c.label.split(':').next().unwrap()).collect();
+            assert_eq!(names, expected);
+            let (cuts, window) = (d.mat_cuts(), g.mat_opening.unwrap());
+            for c in &calls {
+                let (cut, beside_window) = match c.label.split(' ').next().unwrap() {
+                    "Left" => (cuts.left, c.extent_end.x - window.left()),
+                    "Right" => (cuts.right, c.extent_start.x - window.right()),
+                    "Top" | "Top/Bottom" => (cuts.top, c.extent_end.y - window.top()),
+                    "Bottom" => (cuts.bottom, c.extent_start.y - window.bottom()),
+                    _ => continue,
+                };
+                assert_eq!(c.value, cut);
+                let span = (c.extent_end.x - c.extent_start.x) + (c.extent_end.y - c.extent_start.y);
+                assert!((span - cut * g.scale).abs() <= style.mat_stroke_width, "{}", c.label);
+                assert!(beside_window.abs() <= style.mat_stroke_width, "{}", c.label);
+            }
+        }
+    }
+
+    #[test]
+    fn left_and_right_cuts_line_up_when_there_is_room() {
+        use crate::frame::MatCuts;
+        use crate::visualization::layout::layout_plan_callouts;
+        let style = DiagramStyle::default();
+        let mut d = test_design();
+        d.set_mat_borders(MatCuts { top: 2.0, bottom: 2.0, left: 3.0, right: 1.5 }, false);
+        let g = PlanViewGeometry::from_design(&d, 800.0, 600.0, &style);
+        let calls = generate_plan_callouts(&d, &g, false, false, false, &style);
+        let lines: Vec<_> = layout_plan_callouts(&calls, &g, &style).positioned_callouts.into_iter()
+            .filter(|c| c.callout.dimension_type == DimensionType::MatCutWidth)
+            .map(|c| c.dimension_line_position)
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0], lines[1]);
+    }
+
+    #[test]
+    fn uneven_labels_never_overlap() {
+        use crate::frame::MatCuts;
+        use crate::visualization::types::Rect;
+        use crate::visualization::layout::layout_plan_callouts;
+        let style = DiagramStyle::default();
+        for (height, width) in [(12.0, 8.0), (8.0, 12.0), (4.0, 6.0), (18.0, 50.0), (60.0, 8.0)] {
+            for (top, bottom, left, right) in [(1.0, 2.5, 3.0, 1.5), (2.0, 2.0, 0.5, 2.5), (0.0, 3.0, 2.0, 0.0)] {
+                for (mm, tape) in [(false, false), (true, false), (false, true)] {
+                    let mut d = test_design();
+                    (d.artwork_height, d.artwork_width) = (height, width);
+                    d.set_mat_borders(MatCuts { top, bottom, left, right }, false);
+                    let mut g = PlanViewGeometry::from_design(&d, 800.0, 600.0, &style);
+                    let calls = generate_plan_callouts(&d, &g, mm, tape, false, &style);
+                    let mut layout = layout_plan_callouts(&calls, &g, &style);
+                    crate::visualization::svg::run_collision_pass_for_snapshot(&mut g, &mut layout, &style);
+                    let placed = &layout.positioned_callouts;
+                    for (i, a) in placed.iter().enumerate() {
+                        let name = &a.callout.label;
+                        // The inset is drawn over the arrows, so they must clear it.
+                        if let Some(inset) = g.corner_detail.as_ref().map(|c| c.box_rect) {
+                            let (from, to) = (a.callout.extent_start, a.callout.extent_end);
+                            let line = if a.actual_side.is_horizontal() {
+                                Rect::new(from.x, a.dimension_line_position, to.x - from.x, 0.1)
+                            } else {
+                                Rect::new(a.dimension_line_position, from.y, 0.1, to.y - from.y)
+                            };
+                            assert!(!line.overlaps(&inset), "{height}x{width}: {name} arrows / corner detail");
+                        }
+                        for b in &placed[..i] {
+                            assert!(!a.label_bounds.overlaps_with_margin(&b.label_bounds, 0.0),
+                                "{height}x{width}: {name} / {}", b.callout.label);
+                        }
+                        for (what, other) in [
+                            ("corner detail", g.corner_detail.as_ref().map(|c| c.box_rect)),
+                            ("thumbnail", g.thumbnail),
+                        ] {
+                            if let Some(other) = other {
+                                assert!(!a.label_bounds.overlaps_with_margin(&other, 0.0),
+                                    "{height}x{width} {top}/{bottom}/{left}/{right}: {name} / {what}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

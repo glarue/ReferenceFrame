@@ -341,13 +341,15 @@ impl PlanViewGeometry {
 
         let mat_cut_extent: Option<(Point, Point)> = if design.has_mat() {
             geo.mat_opening.as_ref().map(|mat_opening| {
-                Self::choose_mat_cut_extent(
-                    &geo.frame_inner,
-                    &geo.fitted_mat(design),
-                    mat_opening,
-                    &cd_occupied,
-                    style,
-                )
+                let fitted = geo.fitted_mat(design);
+                // Uneven sides are both measured. Track the right one, which
+                // shares its band with the thumbnail and corner detail.
+                if design.sides_match() {
+                    Self::choose_mat_cut_extent(
+                        &geo.frame_inner, &fitted, mat_opening, &cd_occupied, style)
+                } else {
+                    Self::mat_side_extent(&geo.frame_inner, &fitted, mat_opening, true, style)
+                }
             })
         } else {
             None
@@ -398,13 +400,15 @@ impl PlanViewGeometry {
         let cd_occupied: Vec<Rect> = geo.corner_detail.as_ref().map(|cd| vec![cd.box_rect]).unwrap_or_default();
         let mat_cut_extent: Option<(Point, Point)> = if design.has_mat() {
             geo.mat_opening.as_ref().map(|mat_opening| {
-                Self::choose_mat_cut_extent(
-                    &geo.frame_inner,
-                    &geo.fitted_mat(design),
-                    mat_opening,
-                    &cd_occupied,
-                    style,
-                )
+                let fitted = geo.fitted_mat(design);
+                // Uneven sides are both measured. Track the right one, which
+                // shares its band with the thumbnail and corner detail.
+                if design.sides_match() {
+                    Self::choose_mat_cut_extent(
+                        &geo.frame_inner, &fitted, mat_opening, &cd_occupied, style)
+                } else {
+                    Self::mat_side_extent(&geo.frame_inner, &fitted, mat_opening, true, style)
+                }
             })
         } else {
             None
@@ -636,10 +640,6 @@ impl PlanViewGeometry {
         occupied: &[Rect],
         style: &DiagramStyle,
     ) -> (Point, Point) {
-        let frame_half_stroke = style.frame_stroke_width / 2.0;
-        let mat_half_stroke = style.mat_stroke_width / 2.0;
-        let extent_y = frame_inner.bottom() - frame_half_stroke;
-
         // Estimate label bounds at bottom-left position
         let mat_cut_offset = style.mat_cut_label_offset();
         let label_width = estimate_text_width("Mat Cut: 2 3/8\" (2\" visible)", style.label_font_size);
@@ -654,14 +654,26 @@ impl PlanViewGeometry {
 
         let use_right = occupied.iter().any(|occ| bottom_left_label.overlaps_with_margin(occ, 6.0));
 
-        if use_right {
-            // Bottom-right: from mat opening right edge to content area right edge
+        Self::mat_side_extent(frame_inner, content_area, mat_opening, use_right, style)
+    }
+
+    /// Extent of one side's mat cut, below the frame: from the trimmed mat edge
+    /// to the window.
+    pub fn mat_side_extent(
+        frame_inner: &Rect,
+        content_area: &Rect,
+        mat_opening: &Rect,
+        right: bool,
+        style: &DiagramStyle,
+    ) -> (Point, Point) {
+        let mat_half_stroke = style.mat_stroke_width / 2.0;
+        let extent_y = frame_inner.bottom() - style.frame_stroke_width / 2.0;
+        if right {
             (
                 Point::new(mat_opening.right() - mat_half_stroke, extent_y),
                 Point::new(content_area.right(), extent_y),
             )
         } else {
-            // Bottom-left: from content area left edge to mat opening left edge
             (
                 Point::new(content_area.left(), extent_y),
                 Point::new(mat_opening.left() + mat_half_stroke, extent_y),
