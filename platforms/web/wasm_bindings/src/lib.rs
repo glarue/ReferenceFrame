@@ -22,7 +22,7 @@ pub fn get_wasm_version() -> String {
 }
 
 /// Enumerate full-length mat cuts for a fitted blank.
-#[wasm_bindgen]
+#[wasm_bindgen(js_name = "matCutPlans")]
 pub fn mat_cut_plans(request_json: &str) -> String {
     referenceframe_core::mat_planner::mat_cut_plans(request_json)
 }

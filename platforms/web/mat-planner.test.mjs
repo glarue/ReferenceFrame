@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import init, { mat_cut_plans, getPresetsJson, DimensionInput, mmToInches } from './pkg/referenceframe_wasm.js';
+import init, { matCutPlans, getPresetsJson, DimensionInput, mmToInches } from './pkg/referenceframe_wasm.js';
 import { measurementParser } from './workshop.mjs';
 import { attachMatPlanner, guideLayout, stockDiagram, StockSizes } from './mat-planner.mjs';
 
@@ -159,7 +159,7 @@ test('metric input, priorities and cutter limits reach the solver and errors cle
 });
 
 test('fractional stock passes through the Rust parser and planner without rounding', () => {
-    const { get } = setup(request => JSON.parse(mat_cut_plans(JSON.stringify(request))));
+    const { get } = setup(request => JSON.parse(matCutPlans(JSON.stringify(request))));
     get('stock-height').value = '10';
     get('stock-width').value = '14 1/2';
     get('stock-limit').value = '10';

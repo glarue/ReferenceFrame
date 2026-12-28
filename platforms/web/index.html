@@ -773,7 +773,7 @@
 
         import init, {
             WasmFrameDesign,
-            mat_cut_plans,
+            matCutPlans,
             formatValue,
             formatValueWithDecimal,
             formatValueTapeMeasure,
@@ -2408,7 +2408,7 @@
                 sizes: new StockSizes(STORAGE_KEYS.MAT_STOCK),
                 getPresets: () => JSON.parse(getPresetsJson()).mat_stock_sizes,
                 measuredInches: measurementParser(DimensionInput, mmToInches),
-                solve: request => JSON.parse(mat_cut_plans(JSON.stringify(request))),
+                solve: request => JSON.parse(matCutPlans(JSON.stringify(request))),
             }),
             getArt: () => JSON.parse(currentDesign.getWorkbenchArt(document.getElementById('wood-species').value || 'generic')),
             woodName: () => document.getElementById('wood-species').selectedOptions[0]?.textContent,
