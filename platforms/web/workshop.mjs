@@ -172,6 +172,13 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
         const value = Array.isArray(size) ? size.map(fmt).join(' × ') : fmt(size);
         const hint = node('span', 'bench-hint');
         details.append(label, node('strong', 'bench-measure', value), hint);
+        // Where the window sits is part of its cut, one edge group a line.
+        const edges = id === 'matWindow' ? summary.matGroups.map(group => [group.label, fmt(group.cut)]) : [];
+        for (const [edge, distance] of edges) {
+            const line = node('span', 'bench-edge');
+            line.append(node('span', '', edge), node('b', '', distance));
+            details.append(line);
+        }
         const check = node('span', 'bench-check');
         check.setAttribute('aria-hidden', 'true');
         // CSS places these in row-major order. A pair fills top then bottom
@@ -190,10 +197,13 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
             segments.forEach((segment, i) => segment.className = i < count ? 'filled' : '');
             const status = `${count} of ${qty} cut`;
             if (qty > 1) hint.textContent = status;
-            else if (id === 'matWindow') hint.textContent = summary.matCentered ? 'Centered' : 'Off-center';
+            else if (id === 'matWindow') {
+                hint.textContent = `${summary.matCentered ? 'Centered' : 'Off-center'} · from mat edges`;
+            }
             else hint.textContent = `${fmt(thickness)} thick`;
             const action = full ? 'Clear this row' : 'Mark one cut';
-            const info = qty === 1 ? hint.textContent + ', ' : '';
+            const distances = edges.map(edge => edge.join(' ')).join(', ');
+            const info = qty === 1 ? `${hint.textContent}${distances && ': ' + distances}, ` : '';
             row.setAttribute('aria-label', `${name}, ${value}, ${info}${status}. ${action}`);
         };
     }
@@ -210,23 +220,20 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
         const fmt = value => formatDisplay(value, metric);
         field('bench-description').textContent =
             [woodName(), summary.artwork.map(fmt).join(' × ') + ' art'].filter(Boolean).join(' · ');
-        field('bench-total').textContent = 'Total wood · ' + fmt(summary.totalWood);
         rows.replaceChildren();
         group('Frame rails', 'Long point to long point');
+        const total = node('p', 'bench-total');
+        total.append(node('span', '', 'Total wood'), node('b', '', fmt(summary.totalWood)));
         let panels = false;
         rowViews = progress.rows.map((item, i) => {
             if (!panels && item.qty === 1) {
+                rows.append(total);
                 group(summary.hasMat ? 'Panels & mat' : 'Panels', 'Height × width');
                 panels = true;
             }
             return makeRow(item, i, fmt, art);
         });
-        if (summary.hasMat) {
-            const note = node('p', 'bench-offsets');
-            note.append(node('strong', '', 'Window from cut edges'),
-                summary.matGroups.map(({ label, cut }) => `${label} ${fmt(cut)}`).join(' · '));
-            rows.append(note);
-        }
+        if (!panels) rows.append(total);
         refresh();
     }
 

@@ -1884,7 +1884,7 @@ select:focus,
     font-variant-numeric: tabular-nums;
 }
 
-.bench-heading, .bench-group, .bench-foot {
+.bench-heading, .bench-group, .bench-total, .bench-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2056,15 +2056,10 @@ select:focus,
     transform: translateY(-2px) rotate(45deg);
 }
 
-.bench-offsets, .bench-foot {
-    color: var(--bench-muted);
-    font-size: 14px;
-    line-height: 1.45;
-}
-
-.bench-offsets { color: var(--bench-cut); margin: 14px 17px 6px; }
-.bench-offsets strong { display: block; color: var(--rf-text); }
-.bench-foot { flex-wrap: wrap; padding-block: 6px 12px; }
+.bench-edge { display: flex; flex-wrap: wrap; column-gap: 8px; margin-top: 3px; font-size: 14px; }
+.bench-edge b, .bench-total b { color: var(--bench-cut); }
+.bench-total { padding: 4px 26px; font-size: 15px; font-weight: 550; }
+.bench-foot { justify-content: center; padding-block: 6px 12px; }
 #bench-clear { color: var(--rf-text); font-weight: 600; }
 
 /* Mat planning is a second screen within the Workbench focus trap. */

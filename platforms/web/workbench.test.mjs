@@ -77,21 +77,33 @@ test('pairs cycle through empty, partial, full and empty without clearing other 
     row('matWindow').click();
     assert.equal(field('bench-progress').textContent, '3 of 8 cuts done');
     assert.equal(field('bench-track-fill').style.width, '37.5%');
-    assert.equal(field('bench-rows').children.at(-1).children.at(-1), 'Top 2 · Bottom 2.625 · Left & right 2.3125');
     row('matWindow').click();
     assert.equal(row('matWindow').dataset.progress, 'empty');
 });
 
 test('Workbench describes the window position', () => {
-    const { open, row, field } = setup();
-    const note = () => field('bench-rows').children.at(-1).children.at(-1);
+    const { open, row } = setup();
+    const lines = () => row('matWindow').children.find(n => n.className === 'bench-details')
+        .children.filter(n => n.className === 'bench-edge').map(n => n.children.map(c => c.textContent ?? c));
     open(job);
-    assert.match(row('matWindow')['aria-label'], /Off-center/);
+    assert.match(row('matWindow')['aria-label'],
+        /Off-center · from mat edges: Top 2, Bottom 2\.625, Left & right 2\.3125, 0 of 1 cut/);
+    assert.deepEqual(lines(), [['Top', '2'], ['Bottom', '2.625'], ['Left & right', '2.3125']]);
     const even = { ...job, matCentered: true, matGroups: [
         { edges: ['top', 'bottom', 'left', 'right'], label: 'All four edges', visible: 2, cut: 2.3125 }] };
     open(even);
     assert.match(row('matWindow')['aria-label'], /Centered/);
-    assert.equal(note(), 'All four edges 2.3125');
+    assert.deepEqual(lines(), [['All four edges', '2.3125']]);
+});
+
+test('Total wood closes the frame rails', () => {
+    const { open, field } = setup();
+    const order = () => field('bench-rows').children.map(n => n.dataset.part ?? n.className);
+    open(job);
+    const rows = order();
+    assert.equal(rows.indexOf('bench-total'), rows.indexOf('vertical') + 1);
+    assert.equal(rows[rows.indexOf('bench-total') + 1], 'bench-group');
+    assert.equal(rows.at(-1), 'matWindow');
 });
 
 test('resetting a full square preserves other rows and undo restores all four', () => {
