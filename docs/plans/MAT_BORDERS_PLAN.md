@@ -1,7 +1,8 @@
 # Independent mat borders and a condensed window guide
 
-**Status:** implemented 2026-12-28 on `main`. Not released.
-Targets the release after app 1.19.0 (build 68). Covers core, web and iOS.
+**Status:** four borders and the guide implemented 2026-12-28. The first version
+used Same / Different; Equal / Paired / Custom replaces it before the public
+iOS 1.20.0 release. Covers core, web and iOS.
 
 ## Why
 
@@ -13,7 +14,8 @@ is equal.
 
 ## Goals
 
-- One control: Same, or Different with Top, Bottom, Left and Right.
+- One control that starts simple and shows more fields only when needed: Equal,
+  Paired, or Custom with Top, Bottom, Left and Right.
 - Any non-negative border on any side.
 - One guide choice per different distance.
 
@@ -24,7 +26,9 @@ The planner uses only the blank's size.
 
 | Approach | Trade-off |
 |---|---|
-| **Same / Different with four fields (chosen)** | Each field is a real border. Weighting is just a larger bottom |
+| **Equal / Paired / Custom (chosen)** | Follows how mats are usually cut: one width, then matching pairs, then anything else. A larger bottom is Custom plus one edit |
+| Same / Different with four fields (first version) | Each field is a real border, but narrower sides take four fields instead of two |
+| Two pairs, each with its own split button | A larger bottom needs three fields, not four, but it adds two small controls and the state is harder to see |
 | Even / Bottom-weighted / Custom | Weighting is easier to find, but it is still a special case of Custom |
 | Top, Bottom and Sides only | Smaller change, but the same labels and guide would be reworked again for left/right |
 
@@ -32,16 +36,23 @@ The planner uses only the blank's size.
 
 ### Borders control
 
-    Borders   [ Same | Different ]
-    Same        Width
-    Different   Top    Bottom
-                Left   Right
+    Borders   [ Equal | Paired | Custom ]
+    Equal       Width
+    Paired      Top & bottom   Left & right
+    Custom      Top            Bottom
+                Left           Right
 
-- Editing one border leaves the other three alone. The frame grows or shrinks
-  by that amount.
-- Same to Different copies the width to all four. Different to Same uses the
-  top border. Undo restores the previous borders.
-- Existing weighted designs open as Different with their true borders and an
+- Editing one field leaves the others alone. The frame grows or shrinks by that
+  amount.
+- Moving toward Custom keeps every border. Moving to Paired uses the top border
+  for top and bottom, and the left border for both sides. Moving to Equal uses
+  the top border everywhere. Undo restores the previous borders and option.
+- Opening a design, saved configuration or share link picks the simplest option
+  that shows its borders: 3/3/2/2 is Paired, 2/2.5/2/2 is Custom.
+- While editing, the option stays put even if borders happen to match. It moves
+  by itself only when the borders need more fields, for example after "Fit an
+  existing frame".
+- Existing weighted designs open as Custom with their true borders and an
   unchanged frame size.
 - Changing the artwork's orientation leaves each border on its side, as now.
 - "Fit an existing frame" keeps the differences between opposite borders and
@@ -81,8 +92,10 @@ frame size, cut list, blank, weight and hanging code do not change.
 - New `mat_right_weight` works the same way: left = average - weight, right = average + weight.
   Missing means 0.
 - Each weight is limited to its average, so no border is negative.
-- `symmetrical_mat` is true only for Same. A design with a nonzero weight is
-  treated as Different, never flattened.
+- `symmetrical_mat` is true only for Equal. A design with a nonzero weight is
+  never flattened.
+- The option itself is not saved or shared; it is worked out from the borders.
+  Only the undo history remembers it.
 - The conversion between four borders and stored values, and the grouping of
   equal edges, live in core. `MatCuts` gains `left` and `right` in place of `sides`.
 

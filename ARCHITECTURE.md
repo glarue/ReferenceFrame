@@ -114,7 +114,8 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
   missing values mean zero. Convert with `set_mat_borders` and
   `visible_mat_borders`, never in the clients. `mat_edge_groups` groups equal
   edges for results, cut sheets and the window guide.
-  `symmetrical_mat` only records the Same choice.
+  `symmetrical_mat` only records the Equal choice. Clients work out Equal,
+  Paired or Custom from the borders and never save it.
 - **Shareable URLs.** A design is packed into a fixed-point binary payload,
   base64url-encoded, and carried in `?d=`.
   - Centered designs retain v2 (39 bytes). A larger bottom border

@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> Built as written, then the Same/Different control was replaced by Equal / Paired / Custom. The spec describes the current control.
+
 **Goal:** One Same/Different control for four independent mat borders, and a window guide with one choice per different distance.
 
 **Architecture:** Core keeps each pair's average (`mat_width_top_bottom`, `mat_width_sides`) and adds a signed offset per axis, so sizes do not change. Core converts to and from four borders and groups equal edges. Web and iOS display those results.

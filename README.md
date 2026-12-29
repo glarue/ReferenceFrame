@@ -18,7 +18,7 @@ A picture-frame design calculator for woodworkers, built on a shared Rust core.
   - traditional **rabbet**, where the lip overlaps the art
   - **sight-size**, where the opening equals the art and the lip holds oversized glazing and backing
   - float frames are planned (`FLOAT_FRAME_PLAN.md`)
-- **Mats** have configurable overlap and either the same border all round or a different one on each side. Changing one border resizes the frame and leaves the other three alone. For a bottom-weighted mat, choose Different and enter a larger bottom border.
+- **Mats** have configurable overlap and Equal, Paired (top and bottom, left and right) or Custom borders. Changing a border resizes the frame and leaves the others alone. For a bottom-weighted mat, choose Custom and enter a larger bottom border.
 - **Fit an existing frame** previews borders from a visible opening or outside measurements. Enter the moulding width first when measuring the outside.
 - **Workbench** has its own mobile tab and a button in the web header. It groups matching rails in pairs or all four for a square frame. Tap anywhere on a row once per cut. A half-filled box shows the first rail in a pair, and a four-part grid tracks square frames. Each panel and mat cut has its own check.
   - Tap a completed row to reset just that row to zero. Undo reverses the last action, including clearing all checks.
