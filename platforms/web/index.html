@@ -136,13 +136,14 @@
                     <div class="mat-borders-section" id="mat-settings">
                         <div class="section-header-with-toggle">
                             <span id="label-mat-width" class="section-label">Borders</span>
-                            <div class="settings-unit-toggle" role="group" aria-labelledby="label-mat-width">
-                                <button type="button" id="mat-borders-same" class="active" aria-pressed="true" onclick="setMatBorderMode(false)">Same</button>
-                                <button type="button" id="mat-borders-different" aria-pressed="false" onclick="setMatBorderMode(true)">Different</button>
+                            <div class="settings-unit-toggle" id="mat-border-modes" role="group" aria-labelledby="label-mat-width">
+                                <button type="button" data-mode="equal" class="active" aria-pressed="true" onclick="setMatBorderMode('equal')">Equal</button>
+                                <button type="button" data-mode="paired" aria-pressed="false" onclick="setMatBorderMode('paired')">Paired</button>
+                                <button type="button" data-mode="custom" aria-pressed="false" onclick="setMatBorderMode('custom')">Custom</button>
                             </div>
                         </div>
 
-                        <!-- Same: one width and the overlap side by side -->
+                        <!-- Equal: one width and the overlap side by side -->
                         <div class="inline-fields-row" id="mat-single-mode-row">
                             <div class="field" id="mat-width-single-field">
                                 <label for="mat-width-single">Width</label>
@@ -154,7 +155,7 @@
                             </div>
                         </div>
 
-                        <!-- Different: one field per edge, overlap below -->
+                        <!-- Paired: top and left fields only. Custom: one field per edge. Overlap below -->
                         <div id="mat-width-separate-container" style="display: none;">
                             <div class="mat-borders-grid">
                                 <div class="field field-stepper">
@@ -191,7 +192,7 @@
                                 </div>
                             </div>
 
-                            <!-- Mat overlap when borders differ -->
+                            <!-- Mat overlap for Paired and Custom -->
                             <div class="field" id="mat-overlap-field-separate" style="margin-top: 12px;">
                                 <label id="label-mat-overlap" for="mat-overlap-separate">Mat Overlap</label>
                                 <input type="text" id="mat-overlap-separate" inputmode="decimal" placeholder="e.g. 0.125 or 1/8">
@@ -773,7 +774,7 @@
 
     <script type="module">
         import { attachMatPlanner, StockSizes } from './mat-planner.mjs?v=20260923-phase5';
-        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, bordersDiffer, matBordersFrom, measurementParser, applyWorkbenchColor } from './workshop.mjs?v=20260923-phase5';
+        import { attachWorkbench, attachFit, attachSessionEdits, borderRows, bordersInMode, matBorderMode, matBordersFrom, measurementParser, applyWorkbenchColor } from './workshop.mjs?v=20260923-phase5';
         console.log('Script module starting...');
 
         import init, {
@@ -1262,13 +1263,14 @@
         // ------------------------------------------------------------------
         // Field model (every value stored in inches via setDimensionValue):
         //   mat-width-top/-bottom/-left/-right  the four borders; calculate() reads these
-        //   mat-width-single                    shown for Same, always the top border
+        //   mat-width-single                    shown for Equal, always the top border
         //   mat-overlap / mat-overlap-separate  the overlap field shown in each mode
-        // setMatBorders() owns every write to these fields and the mode; the
-        // input listener below only copies the single width to all four.
+        // Paired shows the top and left fields for both borders of their pair.
+        // setMatBorders() owns every write to these fields and the mode.
 
         const MAT_EDGES = ['top', 'bottom', 'left', 'right'];
-        let separateMatBorders = false;
+        const MAT_PAIRS = [['top', 'bottom'], ['left', 'right']];
+        let currentBorderMode = 'equal';
         const MAT_OVERLAP_FIELD_IDS = ['mat-overlap', 'mat-overlap-separate'];
 
         const getMatBorders = () => Object.fromEntries(
@@ -1277,51 +1279,76 @@
         /**
          * Write the mat border fields and mode in one place (does not recalculate).
          * @param {{top: number, bottom: number, left: number, right: number}} borders
-         *   - visible borders (inches); Same applies the top one to every edge
+         *   - visible borders (inches)
          * @param {?number} overlap - mat overlap (inches); null/undefined leaves it unchanged
-         * @param {boolean} separate - Different rather than Same
+         * @param {string} [atLeast] - 'equal', 'paired' or 'custom'; the mode
+         *   goes further along when the borders need more fields
          * @param {string[]} [preserve] - field ids to leave untouched, so text
          *   the user typed isn't reformatted
          */
-        function setMatBorders(borders, overlap, separate, preserve = []) {
-            const values = { 'mat-width-single': borders.top };
-            for (const edge of MAT_EDGES) values['mat-width-' + edge] = separate ? borders[edge] : borders.top;
+        function setMatBorders(borders, overlap, atLeast, preserve = []) {
+            const mode = currentBorderMode = matBorderMode(borders, atLeast);
+            const shown = bordersInMode(borders, mode);
+            const values = { 'mat-width-single': shown.top };
+            for (const edge of MAT_EDGES) values['mat-width-' + edge] = shown[edge];
             if (overlap != null) {
                 for (const id of MAT_OVERLAP_FIELD_IDS) values[id] = overlap;
             }
             for (const [id, value] of Object.entries(values)) {
                 if (!preserve.includes(id)) setDimensionValue(id, value);
             }
-            separateMatBorders = separate;
-            document.getElementById('mat-single-mode-row').style.display = separate ? 'none' : 'flex';
-            document.getElementById('mat-width-separate-container').style.display = separate ? 'block' : 'none';
-            for (const [id, on] of [['mat-borders-same', !separate], ['mat-borders-different', separate]]) {
-                const button = document.getElementById(id);
+            document.getElementById('mat-single-mode-row').style.display = mode === 'equal' ? 'flex' : 'none';
+            document.getElementById('mat-width-separate-container').style.display = mode === 'equal' ? 'none' : 'block';
+            for (const [first, second] of MAT_PAIRS) {
+                const field = document.getElementById('mat-width-' + first).closest('.field');
+                const name = first[0].toUpperCase() + first.slice(1);
+                const paired = mode === 'paired';
+                field.querySelector('label').textContent = paired ? `${name} & ${second}` : name;
+                for (const [button, verb] of [['minus', 'Decrease'], ['plus', 'Increase']]) {
+                    field.querySelector('.' + button).setAttribute('aria-label',
+                        paired ? `${verb} ${first} and ${second} mat borders` : `${verb} ${first} mat border`);
+                }
+                document.getElementById('mat-width-' + second).closest('.field').hidden = paired;
+            }
+            for (const button of document.querySelectorAll('#mat-border-modes button')) {
+                const on = button.dataset.mode === mode;
                 button.classList.toggle('active', on);
                 button.setAttribute('aria-pressed', on);
             }
         }
 
-        // Border steppers, shown when borders differ. The other fields keep
+        // Border steppers, shown for Paired and Custom. The other fields keep
         // their text as the user typed it.
         window.adjustMatWidth = function(edge, delta) {
             const borders = getMatBorders();
             borders[edge] = Math.max(0, borders[edge] + delta);
-            setMatBorders(borders, null, true,
-                MAT_EDGES.filter(other => other !== edge).map(other => 'mat-width-' + other));
+            setMatBorders(bordersInMode(borders, currentBorderMode), null, currentBorderMode,
+                MAT_EDGES.filter(other => other !== edge).map(other => 'mat-width-' + other)
+                    .filter(isMatFieldShown));
             calculate();
         };
 
-        window.setMatBorderMode = function(separate) {
-            if (separate === separateMatBorders) return;
-            setMatBorders(getMatBorders(), null, separate);
+        window.setMatBorderMode = function(mode) {
+            if (mode === currentBorderMode) return;
+            setMatBorders(bordersInMode(getMatBorders(), mode), null, mode);
             calculate();
         };
+
+        const isMatFieldShown = id => !document.getElementById(id).closest('.field').hidden;
 
         document.getElementById('mat-width-single').addEventListener('input', () => {
             const width = getDimensionValue('mat-width-single');
-            setMatBorders({ top: width }, null, false, ['mat-width-single']);
+            setMatBorders(bordersInMode({ top: width }, 'equal'), null, 'equal', ['mat-width-single']);
         });
+
+        // Paired: the hidden half of each pair follows the field being typed in
+        for (const [first] of MAT_PAIRS) {
+            document.getElementById('mat-width-' + first).addEventListener('input', () => {
+                if (currentBorderMode !== 'paired') return;
+                setMatBorders(bordersInMode(getMatBorders(), 'paired'), null, 'paired',
+                    MAT_PAIRS.map(([shown]) => 'mat-width-' + shown));
+            });
+        }
 
         // Keep both mat-overlap fields in sync
         for (const id of MAT_OVERLAP_FIELD_IDS) {
@@ -1667,7 +1694,7 @@
                     getDimensionValue('artwork-height'), getDimensionValue('artwork-width'));
                 invalidDesign = design;  // Retain ownership until validation succeeds.
                 const borders = getMatBorders();
-                design.setMatBorders(...MAT_EDGES.map(edge => matEnabled ? borders[edge] : 0), !separateMatBorders);
+                design.setMatBorders(...MAT_EDGES.map(edge => matEnabled ? borders[edge] : 0), currentBorderMode === 'equal');
                 design.matOverlap = matEnabled ? getDimensionValue('mat-overlap') : 0;
                 design.frameWidth = getDimensionValue('frame-width');
                 design.frameDepth = getDimensionValue('frame-depth');
@@ -2129,7 +2156,7 @@
             // Set all values using setDimensionValue (stores in inches, displays per unit)
             setDimensionValue('artwork-height', defaults.artworkHeight);
             setDimensionValue('artwork-width', defaults.artworkWidth);
-            setMatBorders({ top: defaults.matWidth }, defaults.matOverlap, false);
+            setMatBorders(bordersInMode({ top: defaults.matWidth }, 'equal'), defaults.matOverlap);
             setDimensionValue('frame-width', defaults.frameWidth);
             setDimensionValue('frame-depth', defaults.frameDepth);
             setDimensionValue('glazing-thickness', defaults.glazingThickness);
@@ -2380,7 +2407,7 @@
             getConfig: () => validationConfig?.toJson() ?? null,
             applyFit(design) {
                 setMatBorders(matBordersFrom(design.mat_width_top_bottom, design.mat_width_sides,
-                    design.mat_bottom_weight, design.mat_right_weight), design.mat_overlap, !design.symmetrical_mat);
+                    design.mat_bottom_weight, design.mat_right_weight), design.mat_overlap, currentBorderMode);
                 calculate();
             },
         });
@@ -2881,7 +2908,7 @@
                 // (default) overlap is kept. Uneven pairs need v3 or v4.
                 const borders = matBordersFrom(params.mat_width, params.mat_width_sides ?? params.mat_width,
                     params.mat_bottom_weight, params.mat_right_weight);
-                setMatBorders(borders, params.mat_overlap, bordersDiffer(borders));
+                setMatBorders(borders, params.mat_overlap);
                 setDimensionValue('frame-width', params.frame_width);
                 setDimensionValue('frame-depth', params.frame_depth);
                 setDimensionValue('glazing-thickness', params.glazing_thickness);
@@ -2912,7 +2939,7 @@
 
         // Auto-calculate when a dimension field is edited. Every other control
         // that affects the design has its own listener: include-mat and the
-        // "Mat" label, Same/Different borders (setMatBorderMode), frame style, the
+        // "Mat" label, the Borders options (setMatBorderMode), frame style, the
         // diagram layer toggles, the weight-material selects, and the settings
         // modal inputs (on change). Other text inputs (PDF title, config name)
         // deliberately do not recalculate.
@@ -3038,17 +3065,18 @@
                 height: getDimensionValue('artwork-height'),
                 width: getDimensionValue('artwork-width'),
                 config: getCurrentConfig(),
+                borderMode: currentBorderMode,
             });
         }
 
         const { observeEdit, resetEdits } = attachSessionEdits({
             document, dimensionInputIds, editSnapshot, modalOpen: () => !!openDialogId,
-            applySnapshot({ height, width, config }) {
+            applySnapshot({ height, width, config, borderMode }) {
                 pendingClampFields.clear();
                 setDimensionValue('artwork-height', height);
                 setDimensionValue('artwork-width', width);
                 if (aspectLocked && height > 0 && width > 0) lockedRatio = width / height;
-                applyConfigToForm(config);
+                applyConfigToForm(config, borderMode);
                 refreshDerivedUi();
                 calculate();
             },
@@ -3753,7 +3781,7 @@
             return {
                 // NOTE: artwork_height and artwork_width are NOT included
                 // Those are managed separately as custom sizes
-                separate_mat_borders: separateMatBorders,
+                separate_mat_borders: currentBorderMode !== 'equal',
                 // Each pair's average, and how much its bottom or right border
                 // exceeds it (matBordersFrom reverses this)
                 mat_width_tb: (borders.top + borders.bottom) / 2,
@@ -3781,9 +3809,10 @@
          * Write a saved configuration into the form without recalculating or
          * refreshing derived UI (DOES NOT change artwork dimensions — those are
          * managed separately as custom sizes). Fields missing from older
-         * configs keep their current value.
+         * configs keep their current value. The Borders option is the simplest
+         * one that fits, or at least borderMode (undo).
          */
-        function applyConfigToForm(config) {
+        function applyConfigToForm(config, borderMode) {
             const setIfNumber = (id, value) => {
                 if (typeof value === 'number' && Number.isFinite(value)) {
                     setDimensionValue(id, value);
@@ -3808,7 +3837,7 @@
             }
             const overlap = Number.isFinite(config.mat_overlap) ? config.mat_overlap : null;
             if (borders && Object.values(borders).every(Number.isFinite)) {
-                setMatBorders(borders, overlap, !!config.separate_mat_borders || bordersDiffer(borders));
+                setMatBorders(borders, overlap, borderMode);
             } else if (overlap != null) {
                 for (const id of MAT_OVERLAP_FIELD_IDS) setDimensionValue(id, overlap);
             }

@@ -19,9 +19,22 @@ export function matBordersFrom(topBottom, sides, bottomWeight = 0, rightWeight =
     return { top, bottom, left, right };
 }
 
-export function bordersDiffer(borders) {
-    const widths = Object.values(borders);
-    return Math.max(...widths) - Math.min(...widths) > 0.001;
+// The Borders options, simplest first; each shows more fields.
+const MAT_BORDER_MODES = ['equal', 'paired', 'custom'];
+
+// The simplest option, no simpler than `atLeast`, that shows every border.
+export function matBorderMode({ top, bottom, left, right }, atLeast = 'equal') {
+    const differ = (a, b) => Math.abs(a - b) > 0.001;
+    const needed = differ(top, bottom) || differ(left, right) ? 'custom'
+        : differ(top, left) ? 'paired' : 'equal';
+    return MAT_BORDER_MODES[Math.max(...[needed, atLeast].map(mode => MAT_BORDER_MODES.indexOf(mode)))];
+}
+
+// Paired keeps the top and left borders; Equal keeps the top one.
+export function bordersInMode({ top, bottom, left, right }, mode) {
+    if (mode === 'custom') return { top, bottom, left, right };
+    const side = mode === 'paired' ? left : top;
+    return { top, bottom: top, left: side, right: side };
 }
 
 // Compare exact long-point lengths before any rounding for display.

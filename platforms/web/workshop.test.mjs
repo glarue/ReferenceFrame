@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { borderRows } from './workshop.mjs';
+import { borderRows, bordersInMode, matBorderMode } from './workshop.mjs';
 import init, { WasmFrameDesign, generateSharePayload, decodeSharePayload } from './pkg/referenceframe_wasm.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url));
@@ -66,4 +66,28 @@ test('workbench artwork uses the actual species and unrounded dimensions', () =>
             design.free();
         }
     }
+});
+
+const mat = (top, bottom, left, right) => ({ top, bottom, left, right });
+
+test('the borders control opens on the simplest option that shows every border', () => {
+    assert.equal(matBorderMode(mat(2, 2, 2, 2)), 'equal');
+    assert.equal(matBorderMode(mat(2, 2, 2.0005, 2)), 'equal', 'share-link rounding');
+    assert.equal(matBorderMode(mat(3, 3, 2, 2)), 'paired');
+    assert.equal(matBorderMode(mat(2, 2.5, 2, 2)), 'custom');
+    assert.equal(matBorderMode(mat(2, 2, 2, 1)), 'custom');
+});
+
+test('the borders control keeps the chosen option until it needs more fields', () => {
+    assert.equal(matBorderMode(mat(2, 2, 2, 2), 'custom'), 'custom');
+    assert.equal(matBorderMode(mat(2, 2, 2, 2), 'paired'), 'paired');
+    assert.equal(matBorderMode(mat(3, 3, 2, 2), 'equal'), 'paired');
+    assert.equal(matBorderMode(mat(2, 3, 2, 2), 'paired'), 'custom');
+});
+
+test('a simpler borders option uses the top border, and the left for the sides', () => {
+    const four = mat(1, 2.5, 3, 1.5);
+    assert.deepEqual(bordersInMode(four, 'custom'), four);
+    assert.deepEqual(bordersInMode(four, 'paired'), mat(1, 1, 3, 3));
+    assert.deepEqual(bordersInMode(four, 'equal'), mat(1, 1, 1, 1));
 });
