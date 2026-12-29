@@ -1839,7 +1839,7 @@ select:focus,
 
 /* Slate labels and strokes, teal checks and blanks, blue-gray offcuts.
    Explicit color settings override the Workbench defaults in both modes. */
-#bench-modal {
+#bench-modal, #sheet-modal {
     --bench-ink: var(--bench-primary-dark, var(--rf-blue-light));
     --bench-fill: var(--bench-ink);
     --bench-done: var(--bench-success-dark, var(--rf-teal-light));
@@ -1848,7 +1848,7 @@ select:focus,
     --bench-sheet-tint: 26%;
     --bench-blank-tint: 48%;
 }
-[data-theme="light"] #bench-modal {
+[data-theme="light"] :is(#bench-modal, #sheet-modal) {
     --bench-ink: var(--bench-primary-light, var(--rf-blue-dark));
     --bench-fill: var(--bench-primary-light, var(--rf-blue));
     --bench-done: var(--bench-success-light, var(--rf-teal-dark));
@@ -1858,7 +1858,7 @@ select:focus,
     --bench-blank-tint: 55%;
 }
 @media (prefers-color-scheme: light) {
-    [data-theme="system"] #bench-modal {
+    [data-theme="system"] :is(#bench-modal, #sheet-modal) {
         --bench-ink: var(--bench-primary-light, var(--rf-blue-dark));
         --bench-fill: var(--bench-primary-light, var(--rf-blue));
         --bench-done: var(--bench-success-light, var(--rf-teal-dark));
@@ -2083,10 +2083,14 @@ select:focus,
     border-radius: 12px;
 }
 
-#bench-modal #mat-planner {
+#mat-planner, #sheet-form {
+    --bench-muted: color-mix(in srgb, var(--rf-text) 72%, var(--md-surface));
     --planner-active: color-mix(in srgb, var(--bench-fill) 14%, var(--md-surface));
     --planner-sheet: color-mix(in srgb, var(--bench-offcut, var(--rf-air-force-blue)) var(--bench-sheet-tint), var(--md-surface));
     --planner-blank: color-mix(in srgb, var(--rf-incidental) var(--bench-blank-tint), var(--md-surface));
+}
+
+#bench-modal #mat-planner {
     max-width: none;
     width: 100%;
     height: 100%;
@@ -2237,10 +2241,10 @@ select:focus,
 .planner-body svg { width: 100%; display: block; height: 110px; }
 .planner-detail svg { height: 220px; }
 .planner-body svg text { text-anchor: middle; fill: var(--rf-text); font-size: 14px; font-weight: 650; }
-.planner-body svg line { stroke: var(--bench-line); }
+:is(.planner-body, .border-fit-row) svg line { stroke: var(--bench-line); }
 .planner-body svg circle { fill: var(--bench-line); }
 .planner-body svg .stock-number { stroke: var(--bench-line); fill: var(--md-surface); }
-.planner-body svg rect { stroke: var(--bench-muted); }
+:is(.planner-body, .border-fit-row) svg rect { stroke: var(--bench-muted); }
 .stock-sheet { fill: var(--planner-sheet); }
 .stock-blank { fill: var(--planner-blank); }
 .stock-rail { fill: var(--planner-active); }
@@ -2256,9 +2260,79 @@ select:focus,
     .planner-detail svg { height: 168px; }
 }
 
-#fit-frame[hidden] {
+#fit-frame[hidden], #mat-sheet-row[hidden] {
     display: none;
 }
+
+/* Narrower borders that get more mats from a sheet */
+#mat-sheet-row { display: block; text-align: left; }
+#mat-sheet-row small { display: block; font-size: 12px; color: color-mix(in srgb, var(--rf-text) 72%, var(--md-surface)); }
+#mat-sheet-row small:empty { display: none; }
+
+#border-fit:not([hidden]), #border-fit-done:not([hidden]) {
+    margin-top: 12px;
+    padding: 0 14px;
+    background: var(--md-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: 12px;
+}
+#border-fit-toggle, #border-fit-done:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+}
+#border-fit-toggle {
+    width: 100%;
+    padding: 8px 0;
+    background: transparent;
+    color: var(--rf-text);
+    text-align: left;
+    font-size: 15px;
+    letter-spacing: normal;
+}
+#border-fit-toggle b { display: block; }
+#border-fit-toggle svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#border-fit-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+#border-fit-done:not([hidden]) { padding-block: 6px; }
+.border-fit-list:not([hidden]) { padding-bottom: 12px; }
+.border-fit-list small, #sheet-now small { display: block; font-size: 14px; color: var(--bench-muted); }
+.border-fit-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 9px;
+    margin-bottom: 9px;
+    border-block: 1px solid var(--rf-border);
+}
+.border-fit-row + .border-fit-row { margin-top: -10px; }
+.border-fit-row > svg { flex: none; width: 84px; height: 63px; }
+.border-fit-row > div { flex: 1; min-width: 0; font-size: 15px; line-height: 1.4; }
+.border-fit-row button, #border-fit-undo {
+    flex: none;
+    width: auto;
+    min-height: 44px;
+    padding: 6px 12px;
+    background: var(--planner-active);
+    color: var(--bench-ink);
+}
+
+#sheet-form { max-height: 90dvh; overflow: auto; color: var(--rf-text); font-variant-numeric: tabular-nums; }
+#sheet-form .field { max-width: none; }
+#sheet-form input { min-height: 44px; max-width: none; font-size: 16px; }
+#sheet-picker { width: 110px; min-height: 44px; padding-inline: 10px; font-size: 16px; }
+#sheet-now { margin-block: 14px 9px; line-height: 1.45; }
+#sheet-form .modal-buttons button { width: auto; min-height: 44px; }
 
 #fit-form {
     --rf-text-muted: color-mix(in srgb, var(--rf-text) 80%, var(--md-surface));

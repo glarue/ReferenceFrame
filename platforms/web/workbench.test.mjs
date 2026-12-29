@@ -214,6 +214,23 @@ test('opening always starts on the checklist, never on a planner left from an ea
     assert.ok(!field('bench-main').hidden && field('mat-planner').hidden);
 });
 
+test('a design changed from the mat plan redraws the open checklist and starts over', () => {
+    let marked;
+    const { open, update, row, field } = setup({ updatePlanner(_, __, count) { marked = count; } });
+    let visible = true;
+    field('bench-modal').classList = { contains: () => visible };
+    open(job);
+    row('horizontal').click();
+    assert.equal(marked(), 1);
+    update({ ...job, fitted: [12, 16] });
+    assert.equal(marked(), 0);
+    assert.match(row('glazing').children.at(-2).children[1].textContent, /^12 × 16$/);
+    assert.match(field('bench-progress').textContent, /^0 of/);
+    visible = false;
+    update({ ...job, fitted: [11, 15] });
+    assert.match(row('glazing').children.at(-2).children[1].textContent, /^12 × 16$/);
+});
+
 test('Workbench inks preserve distinct palette choices with contrast on tinted rows', () => {
     const presets = JSON.parse(readFileSync(new URL('../../core/data/presets.json', import.meta.url), 'utf8'));
     const colors = Object.values(presets.colors.palette).map(value => '#' + value);

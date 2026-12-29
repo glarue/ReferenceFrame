@@ -145,12 +145,14 @@ export class StockSizes {
         this.storage = storage;
         this.saved = [];
         this.recent = [];
+        this.used = null;
         this.temporary = false;
         try {
             const data = JSON.parse(storage().getItem(key));
             if (data?.version === 1) {
                 this.saved = uniqueSizes(data.saved);
                 this.recent = uniqueSizes(data.recent, this.saved).slice(0, 5);
+                this.used = validSize(data.last) ? data.last : null;
             }
         } catch {
             this.temporary = true;
@@ -158,9 +160,9 @@ export class StockSizes {
     }
 
     persist() {
-        const { saved, recent } = this;
+        const { saved, recent, used } = this;
         try {
-            this.storage().setItem(this.key, JSON.stringify({ version: 1, saved, recent }));
+            this.storage().setItem(this.key, JSON.stringify({ version: 1, saved, recent, last: used }));
             this.temporary = false;
         } catch {
             // Retain edits in this tab if storage is blocked or full.
@@ -170,9 +172,15 @@ export class StockSizes {
 
     isSaved(size) { return this.saved.some(s => same(s, size)); }
 
+    // The sheet used last. Recent leaves out saved sizes.
+    get last() { return this.used ?? this.recent[0] ?? null; }
+
     remember(size) {
-        if (!validSize(size) || this.isSaved(size) || this.recent[0] && same(this.recent[0], size)) return;
-        this.recent = [size, ...this.recent.filter(s => !same(s, size))].slice(0, 5);
+        if (!validSize(size) || this.last && same(this.last, size)) return;
+        this.used = size;
+        if (!this.isSaved(size)) {
+            this.recent = [size, ...this.recent.filter(s => !same(s, size))].slice(0, 5);
+        }
         this.persist();
     }
 
@@ -186,6 +194,7 @@ export class StockSizes {
     remove(size) {
         this.saved = this.saved.filter(s => !same(s, size));
         this.recent = this.recent.filter(s => !same(s, size));
+        if (this.used && same(this.used, size)) this.used = null;
         this.persist();
     }
 
@@ -197,7 +206,244 @@ export class StockSizes {
     }
 }
 
-export function attachMatPlanner({ document, isMetric, formatDisplay, measuredInches, solve, sizes, getPresets }) {
+// The mat sheet and cutter in use, shared by the design form and the plan.
+// They belong to the bench, so they are never saved with a design.
+export class MatSheet {
+    constructor(size = null) {
+        this.size = size;
+        this.maxPass = null;
+        this.allowRotation = true;
+        this.listeners = [];
+    }
+
+    set(values) {
+        Object.assign(this, values);
+        for (const listener of this.listeners) listener();
+    }
+}
+
+function stockLabel([height, width], metric) {
+    const h = stockNumber(height, metric);
+    const w = stockNumber(width, metric);
+    return metric ? `${h} × ${w} mm` : `${h}″ × ${w}″`;
+}
+
+function option(document, value, label) {
+    const item = document.createElement('option');
+    item.textContent = label;
+    item.value = value;
+    return item;
+}
+
+// Append the size groups to a select. Each option's value indexes the result.
+function appendSizes(document, picker, sizes, metric, presets) {
+    const menu = [];
+    for (const [name, list] of sizes.groups(metric, presets)) {
+        const group = document.createElement('optgroup');
+        group.label = name;
+        for (const size of list) {
+            group.append(option(document, String(menu.push(size) - 1), stockLabel(size, metric)));
+        }
+        picker.append(group);
+    }
+    return menu;
+}
+
+const mats = n => `${n} mat${n === 1 ? '' : 's'}`;
+
+// Visible borders by edge
+const bordersOf = ({ matGroups }) => Object.fromEntries(
+    matGroups.flatMap(({ edges, visible }) => edges.map(edge => [edge, visible])));
+
+const bordersText = ({ matGroups }, borders, fmt) => matGroups.length === 1
+    ? fmt(borders.top) + ' all round'
+    : matGroups.map(({ label, edges }) => `${label} ${fmt(borders[edges[0]])}`).join(' · ');
+
+// Uneven borders lose different amounts.
+const narrowerText = ({ matGroups }, { trim }, fmt) =>
+    `${matGroups.length > 1 ? 'up to ' : ''}${fmt(trim)} narrower`;
+
+// How much narrower the borders must be for `sheet` to yield more mats. Keep
+// the last answer: a sheet of small mats takes a while to compare.
+function borderFitter(solveBorders) {
+    let asked;
+    let answer;
+    return (summary, sheet, metric) => {
+        const [blankHeight, blankWidth] = summary.fitted;
+        const [stockHeight, stockWidth] = sheet.size;
+        const request = { blankHeight, blankWidth, stockHeight, stockWidth,
+            maxPass: sheet.maxPass, allowRotation: sheet.allowRotation, prioritizeMatches: true,
+            borders: bordersOf(summary), metric };
+        const key = JSON.stringify(request);
+        if (key !== asked) {
+            let response;
+            try {
+                response = solveBorders(request);
+            } catch {
+                response = { error: 'Could not compare narrower borders.' };
+            }
+            answer = { count: response.count ?? null, reason: response.error ?? response.reason, fits: response.fits ?? [] };
+            asked = key;
+        }
+        return answer;
+    };
+}
+
+// One row per step: its fullest layout, borders, frame size and a Use button.
+function borderFitRows(document, summary, stock, fits, format, onUse) {
+    // Never break a line inside a measurement such as 1 13/16".
+    const fmt = n => format(n).replaceAll(' ', '\u00a0');
+    const node = (tag, text = '') => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        return el;
+    };
+    const [stockHeight, stockWidth] = stock;
+    const rows = fits.map(fit => {
+        const row = node('div');
+        row.className = 'border-fit-row';
+        const frame = [fit.blankHeight, fit.blankWidth].map((n, i) => fmt(summary.outside[i] - summary.fitted[i] + n));
+        const details = node('div');
+        details.append(node('b', mats(fit.count) + ' per sheet'),
+            node('small', bordersText(summary, fit.borders, fmt)),
+            node('small', 'Frame ' + frame.join(' × ')));
+        if (fit.tight) details.append(node('small', 'No spare material'));
+        const use = node('button', 'Use');
+        use.type = 'button';
+        use.setAttribute('aria-label', `Use borders for ${mats(fit.count)} per sheet`);
+        use.addEventListener('click', () => onUse(fit));
+        row.append(stockDiagram(document, { stockHeight, stockWidth }, fit.plan, true), details, use);
+        return row;
+    });
+    return [...rows, node('small', 'The artwork stays the same size and the frame gets smaller.')];
+}
+
+// How many of these mats a sheet yields, beside the borders, where the frame
+// can still change size.
+export function attachSheetFit({ document, isMetric, formatDisplay, openDialog, closeDialog, measuredInches,
+    solveBorders, sizes, getPresets, sheet, applyBorders }) {
+    const field = id => document.getElementById(id);
+    const row = field('mat-sheet-row');
+    const form = field('sheet-form');
+    const picker = field('sheet-picker');
+    const inputs = [field('sheet-height'), field('sheet-width')];
+    const findFits = borderFitter(solveBorders);
+    let summary = null;
+    let presets;
+    let menu = [];
+    // Keep exact values when only the other side changes.
+    let size = null;
+    let shown = [];
+
+    function updateRow() {
+        row.hidden = !summary?.hasMat;
+        if (row.hidden) return;
+        const metric = isMetric();
+        const { count = null, fits = [] } = sheet.size ? findFits(summary, sheet, metric) : {};
+        let text = 'Fit to a mat sheet…';
+        let hint = '';
+        if (count !== null) {
+            const label = stockLabel(sheet.size, metric) + ' sheet';
+            text = count ? `${mats(count)} per ${label}` : `Doesn’t fit a ${label}`;
+            if (fits.length) {
+                hint = `${count ? fits[0].count : 'Fits'} with borders ` +
+                    narrowerText(summary, fits[0], n => formatDisplay(n, metric));
+            }
+        }
+        field('mat-sheet-text').textContent = text;
+        field('mat-sheet-hint').textContent = hint;
+    }
+
+    function showFits() {
+        const now = field('sheet-now');
+        const results = field('sheet-fits');
+        const line = (tag, text) => {
+            const el = document.createElement(tag);
+            el.textContent = text;
+            return el;
+        };
+        results.replaceChildren();
+        const metric = isMetric();
+        if (!size) {
+            const empty = inputs.some(input => !input.value.trim());
+            now.replaceChildren(line('small', empty ? 'Enter the sheet size to see how many mats it holds.'
+                : metric ? 'Enter positive dimensions in millimetres.'
+                    : 'Enter positive dimensions in inches, such as 16 1/2.'));
+            return;
+        }
+        const fmt = n => formatDisplay(n, metric);
+        const { count, reason, fits } = findFits(summary, sheet, metric);
+        now.replaceChildren(
+            line('b', count ? `Borders now: ${mats(count)} per sheet` : reason ?? 'The mat doesn’t fit.'),
+            line('small', bordersText(summary, bordersOf(summary), fmt)));
+        if (fits.length) {
+            results.replaceChildren(...borderFitRows(document, summary, size, fits, fmt, fit => {
+                sizes.remember(size);
+                closeDialog('sheet-modal');
+                applyBorders(fit.borders);
+            }));
+        } else if (count !== null) {
+            results.append(line('small', count ? 'Narrower borders give no more mats, down to half their width.'
+                : 'Borders half as wide would not fit either.'));
+        }
+    }
+
+    function writeSize(next) {
+        size = next;
+        shown = inputs.map((input, i) => input.value = size ? stockNumber(size[i], isMetric()) : '');
+    }
+
+    function refreshPicker() {
+        picker.replaceChildren(option(document, '', 'Sizes…'));
+        menu = appendSizes(document, picker, sizes, isMetric(), presets);
+        picker.value = '';
+    }
+
+    row.addEventListener('click', () => {
+        presets ??= getPresets() ?? {};
+        const metric = isMetric();
+        inputs.forEach(input => input.inputMode = metric ? 'decimal' : 'text');
+        for (const id of ['sheet-height-unit', 'sheet-width-unit']) field(id).textContent = metric ? '(mm)' : '(in)';
+        writeSize(sheet.size);
+        refreshPicker();
+        showFits();
+        openDialog('sheet-modal');
+    });
+    form.addEventListener('input', () => {
+        const metric = isMetric();
+        const next = inputs.map((input, i) => size && input.value === shown[i] ? size[i]
+            : input.value.trim() ? measuredInches(input.value, metric) : null);
+        shown = inputs.map(input => input.value);
+        size = validSize(next) ? next : null;
+        if (size) sheet.set({ size });
+        showFits();
+    });
+    picker.addEventListener('input', event => event.stopPropagation());
+    picker.addEventListener('change', () => {
+        const next = menu[picker.value];
+        picker.value = '';
+        if (!next) return;
+        writeSize(next);
+        sizes.remember(next);
+        sheet.set({ size: next });
+        refreshPicker();
+        showFits();
+    });
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (size) sizes.remember(size);
+        closeDialog('sheet-modal');
+    });
+    sheet.listeners.push(updateRow);
+
+    return next => {
+        summary = next;
+        updateRow();
+    };
+}
+
+export function attachMatPlanner({ document, isMetric, formatDisplay, measuredInches, solve, sizes, getPresets,
+    sheet = new MatSheet(), solveBorders, applyBorders, undoEdit, confirm }) {
     const field = id => document.getElementById(id);
     const page = field('mat-planner');
     const bench = field('bench-main');
@@ -211,6 +457,12 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
     const picker = field('stock-picker');
     const manager = field('stock-manager');
     const last = field('stock-last');
+    const fitPanel = field('border-fit');
+    const fitToggle = field('border-fit-toggle');
+    const fitDone = field('border-fit-done');
+    const findFits = solveBorders && borderFitter(solveBorders);
+    let markedCuts = () => 0;
+    let showFullest = false;
     // Keep exact values when only another field or the display unit changes.
     const raw = [null, null, null];
     const displayed = ['', '', ''];
@@ -231,12 +483,6 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         return el;
     }
 
-    function stockLabel([height, width]) {
-        const h = stockNumber(height, metric);
-        const w = stockNumber(width, metric);
-        return metric ? `${h} × ${w} mm` : `${h}″ × ${w}″`;
-    }
-
     function writeInput(i, value, text = stockNumber(value, metric)) {
         raw[i] = value;
         displayed[i] = inputs[i].value = text;
@@ -251,28 +497,16 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         });
     }
 
-    function option(value, label) {
-        const item = node('option', label);
-        item.value = value;
-        return item;
-    }
-
     function refreshSizes() {
         const size = raw.slice(0, 2);
-        picker.replaceChildren(option('', 'Sizes…'));
-        if (validSize(size) && !sizes.isSaved(size)) picker.append(option('save', 'Save ' + stockLabel(size)));
-        if (displayed[0] || displayed[1]) picker.append(option('new', 'New sheet'));
-        menu = [];
-        for (const [name, list] of sizes.groups(metric, presets)) {
-            const group = node('optgroup');
-            group.label = name;
-            for (const entry of list) group.append(option(String(menu.push(entry) - 1), stockLabel(entry)));
-            picker.append(group);
-        }
-        if (sizes.saved.length || sizes.recent.length) picker.append(option('manage', 'Manage sizes…'));
+        picker.replaceChildren(option(document, '', 'Sizes…'));
+        if (validSize(size) && !sizes.isSaved(size)) picker.append(option(document, 'save', 'Save ' + stockLabel(size, metric)));
+        if (displayed[0] || displayed[1]) picker.append(option(document, 'new', 'New sheet'));
+        menu = appendSizes(document, picker, sizes, metric, presets);
+        if (sizes.saved.length || sizes.recent.length) picker.append(option(document, 'manage', 'Manage sizes…'));
         picker.value = '';
         last.hidden = !sizes.recent.length || !!displayed[0] || !!displayed[1];
-        if (!last.hidden) last.textContent = 'Use last sheet · ' + stockLabel(sizes.recent[0]);
+        if (!last.hidden) last.textContent = 'Use last sheet · ' + stockLabel(sizes.recent[0], metric);
         field('stock-storage').textContent = sizes.temporary
             ? 'Browser storage unavailable. Size changes will last only in this tab.' : '';
         for (const update of offcutButtons) update();
@@ -300,13 +534,13 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
                 for (const size of list) {
                     const row = node('div');
                     const use = node('button');
-                    use.append(node('span', stockLabel(size)));
+                    use.append(node('span', stockLabel(size, metric)));
                     use.type = 'button';
                     use.setAttribute('aria-pressed', String(same(size, raw)));
                     use.addEventListener('click', () => useSheet(size));
                     const remove = node('button', 'Remove');
                     remove.type = 'button';
-                    remove.setAttribute('aria-label', `Remove ${stockLabel(size)} from ${name}`);
+                    remove.setAttribute('aria-label', `Remove ${stockLabel(size, metric)} from ${name}`);
                     remove.addEventListener('click', () => {
                         if (same(size, raw)) pending = false;
                         sizes.remove(size);
@@ -372,7 +606,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         const size = [height, width];
         const row = node('span');
         row.className = 'stock-offcut';
-        row.append(node('span', (vertical ? 'Right' : 'Bottom') + ' offcut · ' + stockLabel(size)));
+        row.append(node('span', (vertical ? 'Right' : 'Bottom') + ' offcut · ' + stockLabel(size, metric)));
         const save = node('button');
         save.type = 'button';
         const bookmark = svgElement(document, 'svg', { viewBox: '0 0 24 24', 'aria-hidden': true });
@@ -382,7 +616,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         const update = () => {
             const saved = sizes.isSaved(size);
             save.setAttribute('aria-pressed', String(saved));
-            save.setAttribute('aria-label', (saved ? 'Remove saved offcut ' : 'Save offcut ') + stockLabel(size));
+            save.setAttribute('aria-label', (saved ? 'Remove saved offcut ' : 'Save offcut ') + stockLabel(size, metric));
             label.textContent = saved ? 'Saved' : 'Save size';
         };
         offcutButtons.push(update);
@@ -441,15 +675,55 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         details.replaceChildren(stockDiagram(document, stock, plan), steps);
     }
 
+    function showBorderFits() {
+        const { count, fits } = findFits && sheet.size ? findFits(design, sheet, metric) : { fits: [] };
+        fitPanel.hidden = !fits.length;
+        if (fitPanel.hidden) return;
+        field('border-fit-title').textContent = count
+            ? `Fit ${mats(fits[0].count)} instead of ${count}` : 'Fits with narrower borders';
+        field('border-fit-hint').textContent = 'Borders ' + narrowerText(design, fits[0], fmt);
+        field('border-fit-rows').replaceChildren(
+            ...borderFitRows(document, design, sheet.size, fits, fmt, useBorders));
+    }
+
+    function expandFits(expanded) {
+        fitToggle.setAttribute('aria-expanded', String(expanded));
+        field('border-fit-rows').hidden = !expanded;
+    }
+
+    function useBorders(fit) {
+        const marked = markedCuts();
+        if (marked && !confirm(`You have marked ${marked} cut${marked === 1 ? '' : 's'}. Narrower borders ` +
+            'shorten the rails and change the glazing and backing size, so your marks will be cleared.\n\n' +
+            'Use narrower borders?')) return;
+        remember();
+        // The new mat arrives as another design. Show the layout that was offered.
+        showFullest = true;
+        applyBorders(fit.borders);
+        showFullest = false;
+        expandFits(false);
+        fitDone.hidden = false;
+        field('border-fit-undo').focus();
+    }
+
+    fitToggle.addEventListener('click', () => expandFits(field('border-fit-rows').hidden));
+    field('border-fit-undo').addEventListener('click', () => {
+        undoEdit();
+        fitDone.hidden = true;
+        (fitPanel.hidden ? back : fitToggle).focus();
+    });
+
     function layouts(preferred = 0) {
         options.replaceChildren();
         details.replaceChildren();
         field('stock-results').hidden = true;
+        fitPanel.hidden = true;
         hasPlan = false;
         offcutButtons = [];
         readInputs();
         refreshSizes();
         const [stockHeight, stockWidth, maxPass] = raw;
+        if (stockHeight == null && stockWidth == null) sheet.set({ size: null });
         if (stockHeight == null || stockWidth == null) {
             status.textContent = stockHeight == null && stockWidth == null ? '' : 'Enter both stock height and width.';
             return;
@@ -459,9 +733,14 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
                 'Enter positive dimensions in inches, such as 16 1/2.';
             return;
         }
+        const allowRotation = field('stock-rotate').checked;
+        if (validSize([stockHeight, stockWidth])) {
+            sheet.set({ size: [stockHeight, stockWidth], maxPass, allowRotation });
+            showBorderFits();
+        }
         const [blankHeight, blankWidth] = design.fitted;
         const request = { blankHeight, blankWidth, stockHeight, stockWidth, maxPass,
-            allowRotation: field('stock-rotate').checked, prioritizeMatches: field('stock-goal').value === 'repeat' };
+            allowRotation, prioritizeMatches: field('stock-goal').value === 'repeat' };
         let response;
         try {
             response = solve(request);
@@ -492,7 +771,35 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             });
             options.append(button);
         });
+        if (showFullest) {
+            const counts = plans.map(plan => plan.extra ?? 0);
+            preferred = counts.indexOf(Math.max(...counts));
+        }
         selectPlan(request, plans, plans[preferred] ? preferred : 0);
+    }
+
+    function render() {
+        // Pick up the sheet chosen beside the borders since the last visit.
+        if (sheet.size && !(validSize(raw.slice(0, 2)) && same(sheet.size, raw))) {
+            sheet.size.forEach((value, i) => writeInput(i, value));
+            pending = false;
+            selected = 0;
+        }
+        field('planner-sizes').textContent =
+            `Blank ${pair(...design.fitted)} · Window ${pair(...design.matOpening)} · Height × width`;
+        field('stock-units').textContent = metric ? 'mm' : 'in';
+        inputs.forEach(input => input.inputMode = metric ? 'decimal' : 'text');
+        edgeButtons.replaceChildren();
+        edgeButtons.hidden = design.matGroups.length === 1;
+        if (!edgeButtons.hidden) design.matGroups.forEach(({ label, cut }, i) => {
+            const button = node('button', label);
+            button.type = 'button';
+            button.append(node('b', fmt(cut)));
+            button.addEventListener('click', () => showGuide(i));
+            edgeButtons.append(button);
+        });
+        showGuide(group);
+        layouts(selected);
     }
 
     function returnToBench() {
@@ -514,21 +821,9 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         page.hidden = false;
         field('planner-content').scrollTop = 0;
         back.focus();
-        field('planner-sizes').textContent =
-            `Blank ${pair(...design.fitted)} · Window ${pair(...design.matOpening)} · Height × width`;
-        field('stock-units').textContent = metric ? 'mm' : 'in';
-        inputs.forEach(input => input.inputMode = metric ? 'decimal' : 'text');
-        edgeButtons.replaceChildren();
-        edgeButtons.hidden = design.matGroups.length === 1;
-        if (!edgeButtons.hidden) design.matGroups.forEach(({ label, cut }, i) => {
-            const button = node('button', label);
-            button.type = 'button';
-            button.append(node('b', fmt(cut)));
-            button.addEventListener('click', () => showGuide(i));
-            edgeButtons.append(button);
-        });
-        showGuide(group);
-        layouts(selected);
+        fitDone.hidden = true;
+        expandFits(false);
+        render();
     });
     back.addEventListener('click', returnToBench);
     // Focus may be on the body after clicking plain text. Capture Escape before
@@ -554,8 +849,9 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
     });
     document.defaultView?.addEventListener('pagehide', remember);
 
-    return (summary, changed) => {
+    return (summary, changed, marked = markedCuts) => {
         design = summary;
+        markedCuts = marked;
         open.hidden = !summary?.hasMat;
         if (metric === undefined) {
             field('stock-rotate').checked = true;
@@ -567,5 +863,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             metric = isMetric();
             raw.forEach((value, i) => writeInput(i, Number.isFinite(value) && value > 0 ? value : null));
         }
+        // The plan itself can change the borders.
+        if (changed && design?.hasMat && page.hidden === false) render();
     };
 }

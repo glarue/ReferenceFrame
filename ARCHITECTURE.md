@@ -130,7 +130,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 ## Platforms
 
 **Web (`platforms/web/`).**
-- `mat-planner.mjs` owns the mat cutting plan, window guide and saved stock sizes. Layouts come from the core `mat_planner`.
+- `mat-planner.mjs` owns the mat cutting plan, window guide and saved stock sizes. Layouts come from the core `mat_planner`. `attachSheetFit` is the "Fit to a mat sheet" row and panel beside the borders; `MatSheet` is the sheet and cutter both share.
 - `index.html` loads `pkg/referenceframe_wasm.js`, `mat-planner.mjs` and `workshop.mjs`. The
   latter owns the fit controls, checklist and session edits. Both clients
   use the Rust summary for measurements and format them locally.
@@ -145,7 +145,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
   - `state/session_edits.dart` retains up to 40 edits and the current snapshot. Referenced temporary artwork survives undo and redo.
   - `state/backup.dart` validates iOS v3 backups with the bridge. `state/storage.dart` stages artwork and writes preferences with rollback on reported failure. See `docs/BACKUPS.md` in the mobile repo.
   - `screens/`, `widgets/`, `services/`: export, colors, haptics, artwork images (`photo_store.dart`), the one-time App Store rating request (`review_prompt.dart`)
-  - `screens/mat_planner_screen.dart` is the mat cutting plan opened from Workbench. `models/mat_cut_plan.dart` decodes the core layouts and `state/mat_stock_sizes.dart` keeps recent and saved sheets on the device.
+  - `screens/mat_planner_screen.dart` is the mat cutting plan opened from Workbench. `models/mat_cut_plan.dart` decodes the core layouts and `state/mat_stock_sizes.dart` keeps recent and saved sheets on the device. `widgets/mat_sheet_row.dart` shows mats per sheet beside the borders in Dimensions; `state/mat_sheet.dart` is the sheet and cutter both share.
   - `lib/src/rust/`: the generated bindings (don't edit)
 - `frame_preview.dart` draws the live animated preview natively. Every other diagram comes from the core SVG.
 - `photo_preview_screen.dart` is the framed-artwork preview (core presentation SVG over a native image layer). A temporary pin compares wood, mat colour and crop while the user holds Compare.

@@ -199,6 +199,10 @@
                             </div>
                         </div>
                         <button type="button" id="fit-frame" class="btn-secondary" hidden>Fit an existing frame…</button>
+                        <button type="button" id="mat-sheet-row" class="btn-secondary" hidden>
+                            <span id="mat-sheet-text"></span>
+                            <small id="mat-sheet-hint"></small>
+                        </button>
                     </div>
                     <div class="inline-fields-row">
                         <div class="field">
@@ -497,6 +501,17 @@
                             </div>
                             <small id="stock-storage" role="status"></small>
                             <p id="stock-status" role="status"></p>
+                            <div id="border-fit-done" hidden>
+                                <span role="status">Borders and frame size updated</span>
+                                <button type="button" id="border-fit-undo">Undo</button>
+                            </div>
+                            <div id="border-fit" hidden>
+                                <button type="button" id="border-fit-toggle" aria-expanded="false" aria-controls="border-fit-rows">
+                                    <span><b id="border-fit-title"></b><small id="border-fit-hint"></small></span>
+                                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>
+                                </button>
+                                <div id="border-fit-rows" class="border-fit-list" hidden></div>
+                            </div>
                             <div id="stock-results" hidden>
                                 <div class="stock-key">
                                     <span>Blank</span><span>Offcuts</span><span>Future blanks</span>
@@ -540,6 +555,30 @@
                 <div class="modal-buttons">
                     <button type="button" class="secondary" id="fit-cancel">Cancel</button>
                     <button id="fit-apply" type="submit" disabled>Apply borders</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-overlay" id="sheet-modal">
+            <form class="modal" id="sheet-form" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+                <div class="stock-heading">
+                    <h3 id="sheet-title">Fit to a mat sheet</h3>
+                    <select id="sheet-picker" aria-label="Stock sizes"></select>
+                </div>
+                <div class="inline-fields-row">
+                    <div class="field">
+                        <label for="sheet-height">Sheet height <span id="sheet-height-unit"></span></label>
+                        <input id="sheet-height" type="text" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="sheet-width">Sheet width <span id="sheet-width-unit"></span></label>
+                        <input id="sheet-width" type="text" autocomplete="off">
+                    </div>
+                </div>
+                <div id="sheet-now" role="status"></div>
+                <div id="sheet-fits" class="border-fit-list"></div>
+                <div class="modal-buttons">
+                    <button type="submit" class="secondary">Done</button>
                 </div>
             </form>
         </div>
@@ -773,13 +812,14 @@
     </div>
 
     <script type="module">
-        import { attachMatPlanner, StockSizes } from './mat-planner.mjs?v=20260923-phase5';
+        import { attachMatPlanner, attachSheetFit, MatSheet, StockSizes } from './mat-planner.mjs?v=20260923-phase5';
         import { attachWorkbench, attachFit, attachSessionEdits, borderRows, bordersInMode, matBorderMode, matBordersFrom, measurementParser, applyWorkbenchColor } from './workshop.mjs?v=20260923-phase5';
         console.log('Script module starting...');
 
         import init, {
             WasmFrameDesign,
             matCutPlans,
+            matBorderFits,
             formatValue,
             formatValueWithDecimal,
             formatValueTapeMeasure,
@@ -2389,15 +2429,32 @@
             document, formatDisplay, openDialog, closeDialog,
             isMetric: () => currentUnit === 'mm',
         };
+        const stockSizes = new StockSizes(STORAGE_KEYS.MAT_STOCK);
+        const matSheetUI = {
+            ...workshopUI,
+            sizes: stockSizes,
+            sheet: new MatSheet(stockSizes.last),
+            getPresets: () => JSON.parse(getPresetsJson()).mat_stock_sizes,
+            measuredInches: measurementParser(DimensionInput, mmToInches),
+            solveBorders: request => JSON.parse(matBorderFits(JSON.stringify(request))),
+            applyBorders(borders) {
+                setMatBorders(borders, null, currentBorderMode);
+                calculate();
+            },
+        };
+        const updateMatPlan = attachMatPlanner({
+            ...matSheetUI,
+            solve: request => JSON.parse(matCutPlans(JSON.stringify(request))),
+            undoEdit: () => undoEdit(),
+            confirm: text => window.confirm(text),
+        });
+        const updateSheetFit = attachSheetFit(matSheetUI);
         const updateBenchJob = attachWorkbench({
             ...workshopUI,
-            updatePlanner: attachMatPlanner({
-                ...workshopUI,
-                sizes: new StockSizes(STORAGE_KEYS.MAT_STOCK),
-                getPresets: () => JSON.parse(getPresetsJson()).mat_stock_sizes,
-                measuredInches: measurementParser(DimensionInput, mmToInches),
-                solve: request => JSON.parse(matCutPlans(JSON.stringify(request))),
-            }),
+            updatePlanner(summary, changed, marked) {
+                updateMatPlan(summary, changed, marked);
+                updateSheetFit(summary);
+            },
             getArt: () => JSON.parse(currentDesign.getWorkbenchArt(document.getElementById('wood-species').value || 'generic')),
             woodName: () => document.getElementById('wood-species').selectedOptions[0]?.textContent,
         });
@@ -3069,7 +3126,7 @@
             });
         }
 
-        const { observeEdit, resetEdits } = attachSessionEdits({
+        const { observeEdit, resetEdits, undoEdit } = attachSessionEdits({
             document, dimensionInputIds, editSnapshot, modalOpen: () => !!openDialogId,
             applySnapshot({ height, width, config, borderMode }) {
                 pendingClampFields.clear();

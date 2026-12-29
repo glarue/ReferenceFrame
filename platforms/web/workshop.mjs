@@ -113,13 +113,16 @@ export function attachWorkbench({ document, formatDisplay, openDialog, closeDial
 
     function updateBenchJob(next) {
         const key = benchKey(next);
-        updatePlanner?.(next, job !== key);
-        if (job !== key) {
+        const changed = job !== key;
+        updatePlanner?.(next, changed, () => progress?.completed ?? 0);
+        if (changed) {
             job = key;
             progress = next ? new BenchProgress(benchPlan(next)) : null;
         }
         summary = next;
         open.disabled = !next;
+        // The mat plan can change the design behind an open checklist.
+        if (changed && next && field('bench-modal').classList?.contains('visible')) renderBench();
     }
 
     function node(tag, className, text = '') {
@@ -418,7 +421,7 @@ export function attachSessionEdits({ document, dimensionInputIds, editSnapshot, 
             restoreEdit(event.shiftKey || key === 'y' ? 1 : -1);
         }
     });
-    return { observeEdit, resetEdits: () => edits.reset() };
+    return { observeEdit, resetEdits: () => edits.reset(), undoEdit: () => restoreEdit(-1) };
 }
 
 // Preserve the user's hue while leaving contrast headroom for tinted rows
