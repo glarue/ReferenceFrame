@@ -263,6 +263,14 @@ const bordersText = ({ matGroups }, borders, fmt) => matGroups.length === 1
 const narrowerText = ({ matGroups }, { trim }, fmt) =>
     `${matGroups.length > 1 ? 'up to ' : ''}${fmt(trim)} narrower`;
 
+// A tight step still works, but a trimmed or undersized sheet would not do.
+function spareText({ matGroups }, { borders, roomier }, fmt) {
+    if (!roomier) return 'No spare material';
+    const change = matGroups.length === 1 ? `${fmt(roomier.borders.top)} borders leave`
+        : `${fmt(borders.top - roomier.borders.top)} less on each border leaves`;
+    return `No spare material. ${change} ${fmt(roomier.spare)} per mat.`;
+}
+
 // How much narrower the borders must be for `sheet` to yield more mats. Keep
 // the last answer: a sheet of small mats takes a while to compare.
 function borderFitter(solveBorders) {
@@ -307,7 +315,7 @@ function borderFitRows(document, summary, stock, fits, format, onUse) {
         details.append(node('b', mats(fit.count) + ' per sheet'),
             node('small', bordersText(summary, fit.borders, fmt)),
             node('small', 'Frame ' + frame.join(' × ')));
-        if (fit.tight) details.append(node('small', 'No spare material'));
+        if (fit.tight) details.append(node('small', spareText(summary, fit, fmt)));
         const use = node('button', 'Use');
         use.type = 'button';
         use.setAttribute('aria-label', `Use borders for ${mats(fit.count)} per sheet`);

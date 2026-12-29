@@ -90,7 +90,7 @@ test('the form row starts plain, then reports the sheet and the first step', () 
     type(['sheet-height', 'sheet-width'], ['32', '40']);
     get('sheet-form').input();
     assert.match(text('sheet-now'), /Borders now: 2 mats per sheet.*2″ all round/);
-    assert.match(text('sheet-fits'), /4 mats per sheet \| 1\.8125″ all round \| Frame 16\.875″ × 20\.875″ \| No spare material/);
+    assert.match(text('sheet-fits'), /4 mats per sheet \| 1\.8125″ all round \| Frame 16\.875″ × 20\.875″ \| No spare material\. 1\.75″ borders leave 0\.125″ per mat\./);
     assert.deepEqual(row(), ['2 mats per 32″ × 40″ sheet', '4 with borders 0.1875″ narrower']);
     buttons('sheet-fits')[0].click();
     assert.deepEqual(applied, [all(1.8125)]);
@@ -112,6 +112,7 @@ test('uneven borders list each step, a poor fit says why', () => {
     get('mat-sheet-row').click();
     assert.equal(get('sheet-height').value, '32');
     assert.match(text('sheet-fits'), /Top, left & right 1\.8125″ · Bottom 2\.6875″/);
+    assert.match(text('sheet-fits'), /No spare material\. 0\.0625″ less on each border leaves 0\.125″ per mat\./);
     buttons('sheet-fits')[1].click();
     assert.deepEqual(applied, [{ top: 1.8125, bottom: 2.6875, left: 1.8125, right: 1.8125 }]);
     const small = setup({ art: [16, 20], stored: { version: 1, saved: [], recent: [[20, 30]] } });
