@@ -169,7 +169,7 @@ test('scaled stock draws both passes and offsets future blanks relative to each 
     assert.deepEqual(children.filter(el => el.tag === 'text').map(el => el.textContent), [1, 2]);
 });
 
-test('select a plan, display keep and save sizes, preserve within job and reset on design change', () => {
+test('select a plan, display keep and save sizes, keep the sheet but restart the layouts on design change', () => {
     let request;
     const { get, update } = setup(input => {
         request = input;
@@ -197,8 +197,10 @@ test('select a plan, display keep and save sizes, preserve within job and reset 
     get('planner-back').click();
     update({ ...design, fitted: [11, 14] }, true);
     get('plan-mat').click();
-    assert.equal(get('stock-height').value, '');
-    assert.ok(get('stock-results').hidden);
+    assert.equal(get('stock-height').value, '20');
+    assert.equal(get('stock-width').value, '25');
+    assert.equal(request.blankHeight, 11);
+    assert.equal(get('stock-options').children[0].attrs['aria-pressed'], 'true');
 });
 
 test('metric input, priorities and cutter limits reach the solver and errors clear stale results', () => {
@@ -302,8 +304,7 @@ test('remember only committed usable sheets and offer the latest unsaved sheet w
     get('stock-fields').input();
     get('planner-back').click();
     assert.deepEqual(sizes.recent, [[20, 18.5]]);
-    update(design, true);
-    get('plan-mat').click();
+    pick('new');
     assert.equal(get('stock-last').textContent, 'Use last sheet · 20″ × 18 1/2″');
     get('stock-last').click();
     assert.ok(get('stock-last').hidden);

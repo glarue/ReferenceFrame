@@ -561,12 +561,8 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
             field('stock-rotate').checked = true;
             field('stock-goal').value = 'area';
         }
-        if (changed) {
-            writeInput(0, null);
-            writeInput(1, null);
-            pending = hasPlan = false;
-            selected = group = 0;
-        }
+        // The sheet belongs to the bench, not the design: keep it for the next mat.
+        if (changed) selected = group = 0;
         if (metric !== isMetric()) {
             metric = isMetric();
             raw.forEach((value, i) => writeInput(i, Number.isFinite(value) && value > 0 ? value : null));
