@@ -344,7 +344,7 @@ export function attachSheetFit({ document, isMetric, formatDisplay, openDialog, 
         let hint = '';
         if (count !== null) {
             const label = stockLabel(sheet.size, metric) + ' sheet';
-            text = count ? `${mats(count)} per ${label}` : `Doesn’t fit a ${label}`;
+            text = count ? `${mats(count)} per ${label}` : `Can’t be cut from a ${label}`;
             if (fits.length) {
                 hint = `${count ? fits[0].count : 'Fits'} with borders ` +
                     narrowerText(summary, fits[0], n => formatDisplay(n, metric));
@@ -378,7 +378,6 @@ export function attachSheetFit({ document, isMetric, formatDisplay, openDialog, 
             line('small', bordersText(summary, bordersOf(summary), fmt)));
         if (fits.length) {
             results.replaceChildren(...borderFitRows(document, summary, size, fits, fmt, fit => {
-                sizes.remember(size);
                 closeDialog('sheet-modal');
                 applyBorders(fit.borders);
             }));
@@ -431,9 +430,15 @@ export function attachSheetFit({ document, isMetric, formatDisplay, openDialog, 
     });
     form.addEventListener('submit', event => {
         event.preventDefault();
-        if (size) sizes.remember(size);
         closeDialog('sheet-modal');
     });
+    // However the panel closes, keep the finished size and not its keystrokes.
+    const finish = () => {
+        if (size) sizes.remember(size);
+        size = null;
+    };
+    field('sheet-modal').addEventListener('close', finish);
+    document.defaultView?.addEventListener('pagehide', finish);
     sheet.listeners.push(updateRow);
 
     return next => {
@@ -723,7 +728,13 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
         readInputs();
         refreshSizes();
         const [stockHeight, stockWidth, maxPass] = raw;
-        if (stockHeight == null && stockWidth == null) sheet.set({ size: null });
+        const allowRotation = field('stock-rotate').checked;
+        // Share each readable part, even when another keeps the plan from showing.
+        const shared = { allowRotation };
+        if (maxPass == null || Number.isFinite(maxPass) && maxPass > 0) shared.maxPass = maxPass;
+        if (stockHeight == null && stockWidth == null) shared.size = null;
+        else if (validSize([stockHeight, stockWidth])) shared.size = [stockHeight, stockWidth];
+        sheet.set(shared);
         if (stockHeight == null || stockWidth == null) {
             status.textContent = stockHeight == null && stockWidth == null ? '' : 'Enter both stock height and width.';
             return;
@@ -733,11 +744,7 @@ export function attachMatPlanner({ document, isMetric, formatDisplay, measuredIn
                 'Enter positive dimensions in inches, such as 16 1/2.';
             return;
         }
-        const allowRotation = field('stock-rotate').checked;
-        if (validSize([stockHeight, stockWidth])) {
-            sheet.set({ size: [stockHeight, stockWidth], maxPass, allowRotation });
-            showBorderFits();
-        }
+        if (shared.size) showBorderFits();
         const [blankHeight, blankWidth] = design.fitted;
         const request = { blankHeight, blankWidth, stockHeight, stockWidth, maxPass,
             allowRotation, prioritizeMatches: field('stock-goal').value === 'repeat' };

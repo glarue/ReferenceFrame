@@ -49,7 +49,7 @@ function setup({ art = [12, 16], borders = all(2), stored, marked = 0, answer = 
     };
     const shared = {
         document, sizes, sheet, isMetric: () => metric,
-        openDialog: id => get(id).open = true, closeDialog: id => get(id).open = false,
+        openDialog: id => get(id).open = true, closeDialog: id => { get(id).open = false; get(id).close?.(); },
         formatDisplay: (n, mm) => mm ? Math.round(n * 25.4) + ' mm' : n + '″',
         getPresets: () => JSON.parse(getPresetsJson()).mat_stock_sizes,
         measuredInches: measurementParser(DimensionInput, mmToInches),
@@ -115,7 +115,7 @@ test('uneven borders list each step, a poor fit says why', () => {
     buttons('sheet-fits')[1].click();
     assert.deepEqual(applied, [{ top: 1.8125, bottom: 2.6875, left: 1.8125, right: 1.8125 }]);
     const small = setup({ art: [16, 20], stored: { version: 1, saved: [], recent: [[20, 30]] } });
-    assert.deepEqual(small.row(), ['Doesn’t fit a 20″ × 30″ sheet', 'Fits with borders 0.1875″ narrower']);
+    assert.deepEqual(small.row(), ['Can’t be cut from a 20″ × 30″ sheet', 'Fits with borders 0.1875″ narrower']);
     small.get('mat-sheet-row').click();
     assert.match(small.text('sheet-now'), /too small/);
 });
@@ -141,6 +141,36 @@ test('sizes, unreadable input and units in the form panel', () => {
     assert.match(text('sheet-fits'), /46\u00a0mm all round/);
 });
 
+test('a typed sheet is remembered however the panel closes', () => {
+    const { get, type, reload, sizes } = setup();
+    get('mat-sheet-row').click();
+    type(['sheet-height', 'sheet-width'], ['32', '4']);
+    get('sheet-form').input();
+    type(['sheet-width'], ['40']);
+    get('sheet-form').input();
+    assert.deepEqual(sizes.recent, []);
+    get('sheet-modal').close(); // Escape
+    assert.deepEqual(reload().recent, [[32, 40]]);
+    sizes.remember([20, 30]);
+    get('sheet-modal').close();
+    assert.deepEqual(reload().last, [20, 30]);
+});
+
+test('the plan shares its cutter without a sheet, and its sheet without a readable cutter', () => {
+    const { get, sheet, type } = setup();
+    get('plan-mat').click();
+    type(['stock-limit'], ['20']);
+    get('stock-rotate').checked = false;
+    get('stock-fields').input();
+    assert.deepEqual([sheet.size, sheet.maxPass, sheet.allowRotation], [null, 20, false]);
+    type(['stock-height', 'stock-width', 'stock-limit'], ['30', '44', 'abc']);
+    get('stock-fields').input();
+    assert.deepEqual([sheet.size, sheet.maxPass], [[30, 44], 20]);
+    get('planner-back').click();
+    get('plan-mat').click();
+    assert.equal(get('stock-width').value, '44');
+});
+
 test('a design without a mat has no row', () => {
     const { get, show, row } = setup({ stored: { version: 1, saved: [], recent: [[32, 40]] } });
     assert.ok(!get('mat-sheet-row').hidden);
@@ -160,7 +190,7 @@ test('the plan opens on the shared sheet and shares its cutter', () => {
     type(['stock-limit'], ['20']);
     get('stock-fields').input();
     assert.equal(sheet.maxPass, 20);
-    assert.equal(row()[0], 'Doesn’t fit a 32″ × 40″ sheet');
+    assert.equal(row()[0], 'Can’t be cut from a 32″ × 40″ sheet');
     type(['stock-limit'], ['']);
     get('stock-rotate').checked = false;
     get('stock-fields').input();

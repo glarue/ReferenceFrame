@@ -2385,6 +2385,7 @@
             const overlay = document.getElementById(overlayId);
             if (!overlay || !overlay.classList.contains('visible')) return;
             overlay.classList.remove('visible');
+            overlay.dispatchEvent(new Event('close'));
             for (const el of overlay.parentElement.children) {
                 el.inert = false;
             }
