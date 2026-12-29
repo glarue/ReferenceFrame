@@ -19,7 +19,8 @@ cutting plan. Ships in app 1.20.0.
   the rails, glazing and backing change size and the marks are cleared.
 - Both places share one sheet, max pass and rotation setting. The last sheet
   used is restored after a restart.
-- "No spare material" when a mat 1/32" larger would lose a mat.
+- "No spare material" when a mat 1/32" larger would lose a mat, with what
+  one more mark off every border would leave.
 
 ## Approaches
 

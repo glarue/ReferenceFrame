@@ -23,6 +23,14 @@ struct FitRequest {
     metric: bool,
 }
 
+/// One more mark off every border: the same mats with material to spare.
+#[derive(Serialize)]
+struct Roomier {
+    borders: MatCuts,
+    /// How much smaller each mat is, in both directions
+    spare: f64,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct BorderFit {
@@ -35,6 +43,8 @@ struct BorderFit {
     blank_width: Len,
     /// The sheet has no material to spare for these mats
     tight: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    roomier: Option<Roomier>,
     plan: Plan,
 }
 
@@ -122,13 +132,32 @@ impl FitRequest {
             }
             best = count;
             let larger = self.fullest(blank_height + TOLERANCE, blank_width + TOLERANCE);
+            let tight = !matches!(larger, Ok(Some((n, _))) if n >= count);
+            let roomier = MatCuts {
+                top: borders.top - step,
+                bottom: borders.bottom - step,
+                left: borders.left - step,
+                right: borders.right - step,
+            };
+            let spare = 2.0 * step;
+            let allowed = edges(now)
+                .into_iter()
+                .zip(edges(roomier))
+                .all(|(from, to)| to > 0.0 && to >= from * NARROWEST - 1e-9);
+            // When it holds even more mats, it is the next step instead.
+            let same = || matches!(self.fullest(blank_height - spare, blank_width - spare), Ok(Some((n, _))) if n == count);
+            let roomier = (tight && allowed && same()).then_some(Roomier {
+                borders: roomier,
+                spare,
+            });
             fits.push(BorderFit {
                 count,
                 borders,
                 trim: pairs().map(|(from, to)| from - to).fold(0.0, f64::max),
                 blank_height: Len::try_from(blank_height)?,
                 blank_width: Len::try_from(blank_width)?,
-                tight: !matches!(larger, Ok(Some((n, _))) if n >= count),
+                tight,
+                roomier,
                 plan,
             });
         }
@@ -357,6 +386,51 @@ mod tests {
         // No borders left to narrow
         r = request((12.0, 16.0), [0.0; 4], (32.0, 40.0));
         assert_eq!(steps(&fits(&r)), []);
+    }
+
+    #[test]
+    fn a_tight_step_says_what_one_more_mark_would_spare() {
+        let v = fits(&request((12.0, 16.0), [2.0; 4], (32.0, 40.0)));
+        let roomier = &v["fits"][0]["roomier"];
+        assert_eq!(
+            roomier["borders"],
+            json!({"top": 1.75, "bottom": 1.75, "left": 1.75, "right": 1.75})
+        );
+        assert_eq!(roomier["spare"], 0.125);
+        // With room already, there is nothing to suggest.
+        let v = fits(&request((8.0, 12.0), [2.0, 3.0, 2.0, 2.0], (32.0, 40.0)));
+        assert_eq!(v["fits"][0]["tight"], false);
+        assert_eq!(v["fits"][0].get("roomier"), None);
+        assert_eq!(v["fits"][1]["roomier"]["borders"]["bottom"], 2.625);
+    }
+
+    #[test]
+    fn the_roomier_borders_hold_the_same_count_and_never_pass_half() {
+        let mut offered = 0;
+        for art in [(8.0, 10.0), (5.0, 7.0), (12.0, 16.0), (16.0, 20.0)] {
+            for stock in [(32.0, 40.0), (20.0, 30.0), (40.0, 60.0)] {
+                for border in [1.0, 1.5, 2.0, 3.0] {
+                    let v = fits(&request(art, [border; 4], stock));
+                    for fit in v["fits"].as_array().unwrap() {
+                        let Some(roomier) = fit.get("roomier") else {
+                            continue;
+                        };
+                        offered += 1;
+                        assert_eq!(fit["tight"], true);
+                        let top = roomier["borders"]["top"].as_f64().unwrap();
+                        assert!(top >= border / 2.0);
+                        let again = fits(&request(art, [top; 4], stock));
+                        assert_eq!(again["count"], fit["count"]);
+                    }
+                }
+            }
+        }
+        assert!(offered > 0);
+        // Nothing comes off a side without a border.
+        let v = fits(&request((12.0, 16.0), [4.0, 0.0, 2.0, 2.0], (32.0, 40.0)));
+        for fit in v["fits"].as_array().unwrap() {
+            assert_eq!(fit.get("roomier"), None);
+        }
     }
 
     #[test]
