@@ -3,7 +3,9 @@
 //! blank at its upper left. All remaining rectangles are disjoint.
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
+mod border_fit;
 mod yield_search;
+pub use border_fit::mat_border_fits;
 
 // Integer nanometres preserve both 1/64" increments and metric inputs. Bound
 // untrusted bridge measurements so products and sums fit their integer types.

@@ -39,7 +39,7 @@ bridge crates' `Cargo.lock` files are tracked; the core library's is not.
 |---|---|
 | `frame.rs` | `FrameDesign` (every input, in inches) and derived dimensions: opening, rabbet, matboard, fitted component sizes, depth stack, cut list, total wood |
 | `workshop.rs` | `WorkshopSummary` for one validated design, including cut quantities, fitted sizes, offsets and wood allowances. `fit_existing_frame` previews a candidate from measured dimensions. |
-| `mat_planner/` | `mat_cut_plans`: ranked straight-cut layouts for one fitted mat blank on a stock sheet (JSON in and out, integer nanometres internally). `yield_search.rs` finds the most matching blanks the offcuts can hold, within a fixed search budget |
+| `mat_planner/` | `mat_cut_plans`: ranked straight-cut layouts for one fitted mat blank on a stock sheet (JSON in and out, integer nanometres internally). `yield_search.rs` finds the most matching blanks the offcuts can hold, within a fixed search budget. `border_fit.rs` (`mat_border_fits`) finds how much narrower the borders must be to get more mats from the sheet |
 | `constraints.rs` | Input-constraint policy (`apply_input_constraints`): the one place both platforms clamp input; each clamp returns a user-facing, unit-aware notice |
 | `validation.rs` | `validate_design`: errors/warnings for whatever is still out of range, against a user-editable `ValidationConfig` |
 | `conversions.rs`, `input_parser.rs` | inches/mm conversion; fraction, decimal, and mm formatting; parsing input like `12 3/4` |

@@ -27,6 +27,12 @@ pub fn mat_cut_plans(request_json: &str) -> String {
     referenceframe_core::mat_planner::mat_cut_plans(request_json)
 }
 
+/// Find how much narrower the borders must be to get more mats from a sheet.
+#[wasm_bindgen(js_name = "matBorderFits")]
+pub fn mat_border_fits(request_json: &str) -> String {
+    referenceframe_core::mat_planner::mat_border_fits(request_json)
+}
+
 /// WASM-friendly wrapper for FrameDesign
 #[wasm_bindgen]
 pub struct WasmFrameDesign {
